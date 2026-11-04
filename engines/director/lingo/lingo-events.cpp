@@ -832,9 +832,10 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 			state->currentScriptType = st;
 
 			g_director->getCurrentMovie()->_currentSpriteNum = channelId;
+			int frame = _state->callstack.size();
 			push(Datum(obj));
 			LC::call(_eventHandlerTypes[event], 1, false);
-			bool res = execute();
+			bool res = execute(frame);
 
 			if (_state == state) {
 				state->currentChannelId = prevChannelId;
@@ -867,8 +868,10 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 			nargs = 1;
 		}
 
+		// When dispatched from within a running script, stop once the handler returns
+		int frame = _state->callstack.size();
 		LC::call(script->_eventHandlers[event], nargs, false);
-		bool res = execute();
+		bool res = execute(frame);
 
 		if (_state == state) {
 			state->currentChannelId = prevChannelId;
