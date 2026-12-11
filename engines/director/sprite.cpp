@@ -640,8 +640,14 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 		if (replaceDims) {
 			Common::Rect dims = _cast->getInitialRect();
 			switch (_cast->_type) {
-			case kCastShape:
 			case kCastText:
+				// In D7, a field sprite always has the size of its member
+				if (g_director->getVersion() >= 700) {
+					_width = dims.width();
+					_height = dims.height();
+				}
+				break;
+			case kCastShape:
 				break;
 			case kCastBitmap:
 			default:
