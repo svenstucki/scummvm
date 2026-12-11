@@ -974,6 +974,19 @@ Common::Path findMoviePath(const Common::String &path, bool currentFolder, bool 
 	return result;
 }
 
+Common::Path findCastPath(const Common::String &path) {
+	// Prefer cast files, so a cast doesn't resolve to a movie with the same name
+	const char *extsD5[] = { ".CST", ".CXT", nullptr };
+	const char *extsD6[] = { ".CST", ".CXT", ".CCT", nullptr };
+
+	if (g_director->getVersion() >= 500) {
+		Common::Path result = findPath(path, true, true, false, g_director->getVersion() >= 600 ? extsD6 : extsD5);
+		if (!result.empty())
+			return result;
+	}
+	return findMoviePath(path);
+}
+
 Common::Path findXLibPath(const Common::String &path, bool currentFolder, bool searchPaths) {
 	const char *extsD3[] = { ".DLL", nullptr };
 	const char *extsD5[] = { ".DLL", ".X16", ".X32", nullptr };
