@@ -640,8 +640,12 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 		if (replaceDims) {
 			Common::Rect dims = _cast->getInitialRect();
 			switch (_cast->_type) {
-			case kCastShape:
 			case kCastText:
+				// A field sprite always has the size of its member
+				_width = dims.width();
+				_height = dims.height();
+				break;
+			case kCastShape:
 				break;
 			case kCastBitmap:
 			default:
