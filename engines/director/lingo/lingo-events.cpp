@@ -655,6 +655,12 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				queue.push(LingoEvent(event, eventId, kSpriteHandler, false, pos, channelId));
 			}
 			queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, channelId));
+
+			// In D7, a key typed into an editable field only goes to the field's
+			// sprite and cast member, and then into the field. Frame and movie
+			// scripts only get it when no field has the focus.
+			if (event == kEventKeyDown && _vm->getVersion() >= 700 && targetId != 0)
+				break;
 			// fall through
 
 		case kEventIdle:
