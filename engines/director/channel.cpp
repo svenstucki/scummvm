@@ -226,7 +226,7 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
                 }
 				return nullptr;
 			}
-			return bitmap->getMatte(bbox);
+			return bitmap->getMatte(bbox, _sprite->getFlip());
 		} else {
 			return nullptr;
 		}
@@ -253,6 +253,9 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				// reposition channel bounding box, so origin is at registration offset
 				Common::Point originPos = getPosition();
 				bbox.translate(-originPos.x, -originPos.y);
+				// build the mask unflipped, the whole surface gets flipped at the end
+				const byte flip = _sprite->getFlip();
+				flipRect(bbox, flip);
 				// create new mask surface, with the exact dimensions of the channel.
 				_mask = new Graphics::ManagedSurface(bbox.width(), bbox.height());
 				// get the bounding box of the mask image (origin at registration offset)
@@ -269,6 +272,7 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				srcRect.translate(-destOrigin.x, -destOrigin.y);
 				debugC(8, kDebugImages, "Channel::getMask(): cast mask %s, orig %dx%d, dest %dx%d, crop %d,%d %dx%d",  maskID.asString().c_str(), bitmap->_picture->_surface.w, bitmap->_picture->_surface.h, bbox.width(), bbox.height(), destRect.left, destRect.top, destRect.width(), destRect.height());
 				_mask->copyRectToSurface(bitmap->_picture->_surface, destRect.left, destRect.top, srcRect);
+				flipSurface(*_mask->surfacePtr(), flip);
 				return &_mask->rawSurface();
 			} else {
 				warning("Channel::getMask(): Requested cast mask %s, but no picture found", maskID.asString().c_str());
@@ -310,7 +314,8 @@ bool Channel::isDirty(Sprite *nextSprite) {
 			_sprite->_foreColor != nextSprite->_foreColor ||
 			_sprite->_editable != nextSprite->_editable ||
 			_sprite->_blendAmount != nextSprite->_blendAmount ||
-			(_sprite->_thickness & kTThickness) != (nextSprite->_thickness & kTThickness);
+			(_sprite->_thickness & kTThickness) != (nextSprite->_thickness & kTThickness) ||
+			_sprite->getFlip() != nextSprite->getFlip();
 		if (!_sprite->_moveable)
 			isDirtyFlag |= _sprite->getPosition() != nextSprite->getPosition();
 		if (isStretched() && !hasTextCastMember(_sprite))
@@ -354,7 +359,15 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	const Common::Rect bbox = getBbox();
 
 	if (_sprite->_cast) {
-		return _sprite->_cast->isWithin(bbox, pos, _sprite->_ink);
+		// Cast members don't know about flipping, so mirror the position instead
+		const byte flip = _sprite->getFlip();
+		Common::Point castPos(pos);
+		if (flip & kTFlipH)
+			castPos.x = bbox.left + bbox.right - 1 - pos.x;
+		if (flip & kTFlipV)
+			castPos.y = bbox.top + bbox.bottom - 1 - pos.y;
+
+		return _sprite->_cast->isWithin(bbox, castPos, _sprite->_ink);
 	} else if (!bbox.contains(pos)) {
 		return kCollisionNo;
 	}
@@ -373,9 +386,9 @@ bool Channel::isMatteIntersect(Channel *channel) {
 	Graphics::Surface *yourMatte = nullptr;
 
 	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
-		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox);
+		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox, _sprite->getFlip());
 	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastBitmap)
-		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox);
+		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox, channel->_sprite->getFlip());
 
 	if (myMatte && yourMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
@@ -401,7 +414,7 @@ bool Channel::isMatteBoxIntersect(Channel *channel) {
 	Graphics::Surface *myMatte = nullptr;
 
 	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
-		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox);
+		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox, _sprite->getFlip());
 
 	if (myMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
@@ -429,9 +442,9 @@ bool Channel::isMatteWithin(Channel *channel) {
 	Graphics::Surface *yourMatte = nullptr;
 
 	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
-		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox);
+		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox, _sprite->getFlip());
 	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastBitmap)
-		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox);
+		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox, channel->_sprite->getFlip());
 
 	if (myMatte && yourMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
@@ -523,6 +536,8 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 	// if spriteType is changing, then we may need to re-create the widget since spriteType will guide when we creating widget
 	bool spriteTypeChanged = _sprite->_spriteType != nextSprite->_spriteType;
 
+	bool flipChanged = _sprite->getFlip() != nextSprite->getFlip();
+
 	if (nextSprite) {
 		// for the non-puppet QDShape, since we won't use isDirty to check whether the QDShape is changed.
 		// so we may always keep the sprite info because we need it to draw QDShape.
@@ -548,7 +563,7 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 	// for the dirty puppet sprites, we will always replaceWidget since previousCastId is 0, but we shouldn't replace the widget of there are only position changing
 	// e.g. we won't want a puppet editable text sprite changing because that will cause the loss of text.
 	if (replace) {
-		replaceWidget(previousCastId, dimsChanged || spriteTypeChanged);
+		replaceWidget(previousCastId, dimsChanged || spriteTypeChanged || flipChanged);
 	}
 
 	updateTextCast();

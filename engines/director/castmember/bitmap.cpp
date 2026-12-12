@@ -323,6 +323,7 @@ BitmapCastMember::~BitmapCastMember() {
 		delete _matte;
 		_matte = nullptr;
 	}
+	freeFlippedMatte();
 }
 
 Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
@@ -404,6 +405,7 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 		bbox,
 		pal
 	);
+	flipSurface(*widget->getSurface()->surfacePtr(), channel->_sprite->getFlip());
 
 	return widget;
 }
@@ -556,6 +558,7 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 	copyStretchImg(&_picture->_surface, &tmp, _initialRect, bbox);
 
 	_noMatte = true;
+	freeFlippedMatte();
 
 	// Searching white color in the corners
 	uint32 whiteColor = 0;
@@ -624,7 +627,15 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 	tmp.free();
 }
 
-Graphics::Surface *BitmapCastMember::getMatte(const Common::Rect &bbox) {
+void BitmapCastMember::freeFlippedMatte() {
+	if (_flippedMatte) {
+		_flippedMatte->free();
+		delete _flippedMatte;
+		_flippedMatte = nullptr;
+	}
+}
+
+Graphics::Surface *BitmapCastMember::getMatte(const Common::Rect &bbox, byte flip) {
 	// Lazy loading of mattes
 	if (!_matte && !_noMatte) {
 		createMatte(bbox);
@@ -646,7 +657,18 @@ Graphics::Surface *BitmapCastMember::getMatte(const Common::Rect &bbox) {
 		createMatte(bbox);
 	}
 
-	return _matte;
+	if (!_matte || !flip)
+		return _matte;
+
+	if (!_flippedMatte || _flippedMatteFlip != flip) {
+		freeFlippedMatte();
+		_flippedMatte = new Graphics::Surface();
+		_flippedMatte->copyFrom(*_matte);
+		_flippedMatteFlip = flip;
+		flipSurface(*_flippedMatte, flip);
+	}
+
+	return _flippedMatte;
 }
 
 Common::String BitmapCastMember::formatInfo() {
