@@ -522,12 +522,37 @@ void Sprite::setHeight(int h) {
 	setAutoPuppet(kAPHeight, true);
 }
 
+byte Sprite::getFlip() const {
+	// D7 ignores the flip flags of film loops, text, shapes, etc.
+	if (g_director->getVersion() < 700 || !_cast || _cast->_type != kCastBitmap)
+		return 0;
+
+	return _thickness & kTFlip;
+}
+
+void flipRect(Common::Rect &rect, byte flip) {
+	if (flip & kTFlipH)
+		rect = Common::Rect(-rect.right, rect.top, -rect.left, rect.bottom);
+	if (flip & kTFlipV)
+		rect = Common::Rect(rect.left, -rect.bottom, rect.right, -rect.top);
+}
+
+void flipSurface(Graphics::Surface &surface, byte flip) {
+	const Common::Rect rect(surface.w, surface.h);
+	if (flip & kTFlipH)
+		surface.flipHorizontal(rect);
+	if (flip & kTFlipV)
+		surface.flipVertical(rect);
+}
+
 Common::Rect Sprite::getBbox(bool unstretched) {
 	Common::Rect result(_width, _height);
 	// If this is a cast member, use the cast member's getBbox function
 	// so we start with a rect containing the correct registration offset.
-	if (_cast)
+	if (_cast) {
 		result = _cast->getBbox(_width, _height);
+		flipRect(result, getFlip());
+	}
 
 	// The origin of the rect should be at the registration offset,
 	// e.g. for bitmap sprites this defaults to the centre.
@@ -545,6 +570,7 @@ void Sprite::setBbox(int l, int t, int r, int b) {
 	Common::Rect source(_width, _height);
 	if (_cast) {
 		source = _cast->getBbox(_width, _height);
+		flipRect(source, getFlip());
 	}
 	_startPoint.x = (int16)(l - source.left);
 	_startPoint.y = (int16)(t - source.top);

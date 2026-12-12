@@ -97,6 +97,10 @@ enum SpriteCopyBackMask {
 	kSCBAngle = 0x10000,
 };
 
+// Mirror a rect around the registration point, which is at 0,0
+void flipRect(Common::Rect &rect, byte flip);
+void flipSurface(Graphics::Surface &surface, byte flip);
+
 class Sprite {
 public:
 	Sprite(Frame *frame = nullptr);
@@ -137,6 +141,7 @@ public:
 	void setHeight(int h);
 
 	Common::Rect getBbox(bool unstretched);
+	byte getFlip() const;
 	void setBbox(int l, int t, int r, int b);
 
 	Common::Point getPosition();
