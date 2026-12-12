@@ -193,6 +193,7 @@ public:
 	void setMainArchive(Common::SharedPtr<Archive> archive) { _mainArchive = archive; }
 	Common::String getCurrentPath() const;
 	Common::String getCurrentAbsolutePath();
+	Common::String getApplicationPath();
 	Common::Path getStartupPath() const;
 
 	// graphics.cpp

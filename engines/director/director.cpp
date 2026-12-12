@@ -195,6 +195,17 @@ Common::String DirectorEngine::getCurrentAbsolutePath() {
 	return result;
 }
 
+Common::String DirectorEngine::getApplicationPath() {
+	// The folder of the projector, including the trailing separator
+	Common::String exeName = getRawEXEName();
+	Common::String result;
+	result += (getPlatform() == Common::kPlatformWindows && _version >= 400) ? "C:\\" : "@:";
+	size_t pos = exeName.findLastOf(_dirSeparator);
+	if (pos != Common::String::npos)
+		result += exeName.substr(0, pos + 1);
+	return result;
+}
+
 static bool buildbotErrorHandler(const char *msg) { return true; }
 
 Window *DirectorEngine::getOrCreateWindow(Common::String &name) {
