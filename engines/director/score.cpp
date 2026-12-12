@@ -1740,7 +1740,7 @@ bool Score::checkSpriteRollOver(uint16 spriteId, Common::Point pos) {
 
 uint16 Score::getRollOverSpriteIDFromPos(Common::Point pos) {
 	for (int i = _channels.size() - 1; i >= 0; i--) {
-		if (_channels[i]->getRollOverBbox().contains(pos))
+		if (_channels[i]->_visible && _channels[i]->getRollOverBbox().contains(pos))
 			return i;
 	}
 
