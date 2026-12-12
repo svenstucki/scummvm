@@ -56,9 +56,10 @@ bool RIFXArchive::writeToFile(Common::String filename, Movie *movie) {
 		}
 	}
 
-	// If the filename is empty, we save the movie with the name of the current movie
+	// If the filename is empty, we save the movie with the name of the current movie,
+	// in its own folder, so it's found again when the movie is loaded from there
 	if (filename.empty()) {
-		filename = movie->getMacName();
+		filename = getPath(_pathName.toString(g_director->_dirSeparator), "") + movie->getMacName();
 	}
 
 	// Normalise the name the same way the movie loader does, so the key 
