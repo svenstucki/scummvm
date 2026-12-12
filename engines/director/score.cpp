@@ -2084,7 +2084,7 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 
 	debugC(1, kDebugLoading, "Score::loadFrames(): Calculated, total number of frames %d", _numFrames);
 
-	if (_version >= kFileVer600) {
+	if (_version >= kFileVer600 && debugChannelSet(2, kDebugLoading)) {
 		for (uint i = 0; i < _spriteDetailAccessed.size() - 1; i++) {
 			int size = _spriteDetailOffsets[i + 1] - _spriteDetailOffsets[i];
 			if (!_spriteDetailAccessed[i] && size > 0) {
