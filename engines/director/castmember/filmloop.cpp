@@ -259,7 +259,7 @@ void FilmLoopCastMember::load() {
 		for (auto &frame : _score->_scoreCache) {
 			for (auto &sprite : frame->_sprites) {
 				if (sprite && sprite->_castId.castLib == -1)
-					sprite->setCast(CastMemberID(sprite->_castId.member, _cast->_castLibID), false);
+					sprite->setCast(CastMemberID(sprite->_castId.member, _cast->_castLibID), !sprite->_stretch);
 			}
 		}
 	} else {
