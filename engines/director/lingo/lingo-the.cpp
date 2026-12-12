@@ -533,7 +533,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		warning("STUB: the alertHook");
 		break;
 	case kTheApplicationPath:
-		warning("STUB: the applicationPath");
+		d = _vm->getApplicationPath();
 		break;
 	case kTheBeepOn:
 		d = (int)movie->_isBeepOn;
