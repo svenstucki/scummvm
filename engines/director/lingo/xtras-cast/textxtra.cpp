@@ -27,6 +27,7 @@
 
 #include "director/director.h"
 #include "director/cast.h"
+#include "director/movie.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/textxtra.h"
@@ -91,6 +92,135 @@ bool decodeXMED(const Common::Array<byte> &data, Common::String &text) {
 	return false;
 }
 
+// Numbers are stored as 0x01 <hex> (16 bit) or 0x02 <hex> (32 bit). 0x81 and
+// 0x82 repeat the last number of that size, 0xc1 <n> and 0xc2 <n> repeat it n times.
+// 0x00 <hex length> ',' starts a block of raw bytes.
+static bool decodeXMEDSection(const byte *data, uint32 size, Common::Array<int32> &numbers, Common::Array<Common::String> &blocks) {
+	int32 last[2] = { 0, 0 };
+	uint32 pos = 0;
+
+	while (pos < size) {
+		byte c = data[pos++];
+		switch (c) {
+		case 0x00:
+		case 0x01:
+		case 0x02:
+			{
+				bool negative = c && pos < size && data[pos] == '-';
+				if (negative)
+					pos++;
+				uint32 value = 0;
+				while (pos < size && isHexDigit(data[pos]))
+					value = value * 16 + hexValue(data[pos++]);
+
+				if (c) {
+					last[c - 1] = negative ? -(int32)value : (int32)value;
+					numbers.push_back(last[c - 1]);
+				} else {
+					if (pos >= size || data[pos] != ',' || value > size - pos - 1)
+						return false;
+					blocks.push_back(Common::String((const char *)&data[pos + 1], value));
+					pos += value + 1;
+				}
+			}
+			break;
+		case 0x81:
+		case 0x82:
+			numbers.push_back(last[c - 0x81]);
+			break;
+		case 0xc1:
+		case 0xc2:
+			if (pos >= size)
+				return false;
+			for (int i = data[pos++]; i > 0; i--)
+				numbers.push_back(last[c - 0xc1]);
+			break;
+		default:
+			return false;
+		}
+	}
+	return true;
+}
+
+// Each section starts with 0x03 <4 digits id> <8 digits size + 1> <8 digits number of records>
+void decodeXMEDStyles(const Common::Array<byte> &data, XMEDInfo &info) {
+	const uint32 kHeaderSize = 21;
+	const uint32 kStyleSize = 77;
+
+	uint32 pos = 0;
+	while (pos < data.size() && data[pos] != 0x03)
+		pos++;
+
+	Common::Array<uint32> fontIds;
+	Common::Array<Common::String> fonts;
+
+	while (pos + kHeaderSize <= data.size() && data[pos] == 0x03) {
+		uint32 fields[3] = { 0, 0, 0 };
+		for (uint32 i = 0; i < kHeaderSize - 1; i++) {
+			if (!isHexDigit(data[pos + 1 + i]))
+				return;
+			uint32 &field = fields[i < 4 ? 0 : (i < 12 ? 1 : 2)];
+			field = field * 16 + hexValue(data[pos + 1 + i]);
+		}
+		pos += kHeaderSize;
+		uint32 size = fields[1] - 1;
+		uint32 count = fields[2];
+		if (!fields[1] || size > data.size() - pos)
+			return;
+
+		Common::Array<int32> numbers;
+		Common::Array<Common::String> blocks;
+
+		switch (fields[0]) {
+		case 0x0000:	// Document
+			if (!decodeXMEDSection(&data[pos], size, numbers, blocks) || numbers.size() < 33)
+				break;
+			info.windows = (numbers[1] & 0x100) != 0;
+			info.bgR = numbers[30] >> 8;
+			info.bgG = numbers[31] >> 8;
+			info.bgB = numbers[32] >> 8;
+			break;
+		case 0x0004:	// Style runs
+			if (!decodeXMEDSection(&data[pos], size, numbers, blocks))
+				break;
+			for (uint32 i = 0; i + 1 < numbers.size(); i += 2)
+				info.runs.push_back({ (uint32)numbers[i], (uint32)numbers[i + 1] });
+			break;
+		case 0x0006:	// Styles
+			if (!decodeXMEDSection(&data[pos], size, numbers, blocks))
+				break;
+			for (uint32 i = 0; i < count && (i + 1) * kStyleSize <= numbers.size(); i++) {
+				const int32 *record = &numbers[i * kStyleSize];
+				XMEDStyle style;
+				style.r = record[10];
+				style.g = record[11];
+				style.b = record[12];
+				style.fontSize = record[19] >> 16;
+				style.bold = record[40] != 0;
+				info.styles.push_back(style);
+				fontIds.push_back(record[1]);
+			}
+			break;
+		case 0x0008:	// Fonts, with two names each, stored as Pascal strings
+			if (!decodeXMEDSection(&data[pos], size, numbers, blocks))
+				break;
+			for (uint32 i = 0; i < blocks.size(); i += 2) {
+				uint32 len = blocks[i].empty() ? 0 : MIN<uint32>((byte)blocks[i][0], blocks[i].size() - 1);
+				fonts.push_back(len ? blocks[i].substr(1, len) : Common::String());
+			}
+			break;
+		default:
+			break;
+		}
+		pos += size;
+	}
+
+	for (uint32 i = 0; i < info.styles.size(); i++) {
+		if (fontIds[i] < fonts.size())
+			info.styles[i].fontName = fonts[fontIds[i]];
+	}
+}
+
 // 76-byte "text" payload observed in Physikus (D7): BE32 height at
 // offset 36, width at offset 40, mirroring the authored xtraRect.
 bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect) {
@@ -128,6 +258,10 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_initialRect = source._initialRect;
 	_boundingRect = source._boundingRect;
 	_text = source._text;
+	_ftext = source._ftext;
+	_bgR = source._bgR;
+	_bgG = source._bgG;
+	_bgB = source._bgB;
 	_loaded = source._loaded;
 	if (cast == source._cast)
 		_children = source._children;
@@ -152,7 +286,9 @@ void TextXtraCastMember::load() {
 
 		Common::String text;
 		if (TextXtra::decodeXMED(data, text)) {
-			_text = Common::U32String(text, g_director->getPlatformEncoding());
+			TextXtra::XMEDInfo info;
+			TextXtra::decodeXMEDStyles(data, info);
+			applyStyles(text, info);
 			debugC(3, kDebugText, "TextXtraCastMember::load(): XMED %d: '%s'", it.index, text.c_str());
 		} else {
 			warning("TextXtraCastMember::load(): XMED %d not decoded", it.index);
@@ -163,15 +299,49 @@ void TextXtraCastMember::load() {
 	_loaded = true;
 }
 
+void TextXtraCastMember::applyStyles(const Common::String &text, const TextXtra::XMEDInfo &info) {
+	// The text is stored in the encoding of the platform the movie was authored on
+	Common::CodePage encoding = info.windows ? Common::kWindows1252 : Common::kMacRoman;
+
+	_text = Common::U32String(text, encoding);
+	_bgR = info.bgR;
+	_bgG = info.bgG;
+	_bgB = info.bgB;
+
+	// We only have Mac fonts, so always use the Win => Mac font mappings
+	Cast *mapCast = _cast;
+	if (mapCast->_fontXPlatformMap.empty() && _cast->getMovie())
+		mapCast = _cast->getMovie()->getCast();
+
+	_ftext.clear();
+	uint32 pos = 0;
+	for (auto &run : info.runs) {
+		if (run.offset < pos || run.offset >= text.size() || run.style >= info.styles.size())
+			break;
+
+		_ftext += Common::U32String(text.substr(pos, run.offset - pos), encoding);
+		pos = run.offset;
+
+		const TextXtra::XMEDStyle &style = info.styles[run.style];
+		Common::String fontName = style.fontName;
+		if (mapCast->_fontXPlatformMap.contains(fontName))
+			fontName = mapCast->_fontXPlatformMap[fontName]->toFont;
+
+		uint16 fontId = g_director->_wm->_fontMan->registerFontName(fontName);
+		_ftext += Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", fontId, style.bold ? Graphics::kMacFontBold : 0,
+			style.fontSize, style.r, style.g, style.b);
+	}
+	_ftext += Common::U32String(text.substr(pos), encoding);
+}
+
 Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (!bbox.width() || !bbox.height())
 		return nullptr;
 
-	// TODO: Parse the authored Paige style runs (font, size, colours)
 	Graphics::MacFont macFont(1, 12);
 	Graphics::MacText *widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(),
-			bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, _text, &macFont,
-			g_director->_wm->_colorWhite, g_director->_wm->_colorBlack, _initialRect.width(),
+			bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, _ftext, &macFont,
+			g_director->getColorBlack(), g_director->transformColorRGB(_bgR, _bgG, _bgB), _initialRect.width(),
 			Graphics::kTextAlignLeft);
 	widget->draw();
 	return widget;
@@ -211,7 +381,7 @@ Datum TextXtraCastMember::getField(int field) {
 void TextXtraCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheText:
-		_text = Common::U32String(d.asString(), Common::kUtf8);
+		_text = _ftext = Common::U32String(d.asString(), Common::kUtf8);
 		_loaded = true;
 		setModified(true);
 		return;

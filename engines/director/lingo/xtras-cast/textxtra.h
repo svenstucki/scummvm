@@ -35,8 +35,28 @@ class XtraCastMember;
 
 namespace TextXtra {
 
+struct XMEDStyle {
+	Common::String fontName;
+	uint16 fontSize = 12;
+	bool bold = false;
+	uint16 r = 0, g = 0, b = 0;
+};
+
+struct XMEDRun {
+	uint32 offset;
+	uint32 style;
+};
+
+struct XMEDInfo {
+	bool windows = false;
+	byte bgR = 0xff, bgG = 0xff, bgB = 0xff;
+	Common::Array<XMEDStyle> styles;
+	Common::Array<XMEDRun> runs;
+};
+
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool decodeXMED(const Common::Array<byte> &data, Common::String &text);
+void decodeXMEDStyles(const Common::Array<byte> &data, XMEDInfo &info);
 bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect);
 
 } // End of namespace TextXtra
@@ -63,6 +83,12 @@ public:
 	Common::String formatInfo() override;
 
 	Common::U32String _text;
+
+private:
+	void applyStyles(const Common::String &text, const TextXtra::XMEDInfo &info);
+
+	Common::U32String _ftext;	// Text with formatting codes
+	byte _bgR = 0xff, _bgG = 0xff, _bgB = 0xff;
 };
 
 } // End of namespace Director
