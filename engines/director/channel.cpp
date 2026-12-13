@@ -488,6 +488,14 @@ void Channel::setCast(CastMemberID memberID) {
 
 	bool hasChanged = _sprite->_castId != memberID;
 
+	// Setting the member of an empty channel gives it a black foreground
+	if (!_sprite->_castId.member && _sprite->_spriteType == kInactiveSprite &&
+			_sprite->_foreColor == g_director->getColorWhite() && _sprite->_backColor == g_director->getColorWhite() &&
+			!(_sprite->_colorcode & 0x20)) {
+		_sprite->_foreColor = g_director->getColorBlack();
+		_sprite->_fgColorR = 0xff;
+	}
+
 	// Replace the cast member in the sprite.
 	// Only change the dimensions if the "stretch" flag is set,
 	// indicating that the sprite has already been warped away from cast
