@@ -96,7 +96,7 @@ static const BuiltinProto builtins[] = {
 	{ "getLast",		LB::b_getLast,		1, 1, 400, FBLTIN_LIST },	//			D4 f
 	{ "getOne",			LB::b_getOne,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPos",			LB::b_getPos,		2, 2, 400, FBLTIN_LIST },	//			D4 f
-	{ "getProp",		LB::b_getProp,		2, 2, 400, FBLTIN_LIST },	//			D4 f
+	{ "getProp",		LB::b_getProp,		2, 4, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPropAt",		LB::b_getPropAt,	2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "list",			LB::b_list,			-1,0, 400, FBLTIN_LIST },	//			D4 f
 	{ "listP",			LB::b_listP,		1, 1, 400, FBLTIN_LIST },	//			D4 f
@@ -1235,10 +1235,33 @@ void LB::b_getPos(int nargs) {
 }
 
 void LB::b_getProp(int nargs) {
+	// Only used for strings, ignored otherwise
+	int endChunk = (nargs > 3) ? g_lingo->pop().asInt() : 0;
+	int startChunk = (nargs > 2) ? g_lingo->pop().asInt() : 0;
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
 
 	switch (list.type) {
+	case STRING: {
+		// D7 compiles string.char[1..2] to getProp(string, #char, 1, 2)
+		ChunkType type;
+		Common::String name = prop.asString();
+		if (name.equalsIgnoreCase("char")) {
+			type = kChunkChar;
+		} else if (name.equalsIgnoreCase("word")) {
+			type = kChunkWord;
+		} else if (name.equalsIgnoreCase("item")) {
+			type = kChunkItem;
+		} else if (name.equalsIgnoreCase("line")) {
+			type = kChunkLine;
+		} else {
+			g_lingo->lingoError("b_getProp(): Unknown chunk type %s", name.c_str());
+			g_lingo->push(Datum());
+			return;
+		}
+		g_lingo->push(LC::chunkRef(type, startChunk, endChunk, list).eval());
+		break;
+	}
 	case ARRAY:
 		if (g_director->getVersion() < 500) {
 			// D4 allows getProp to be called on ARRAYs
