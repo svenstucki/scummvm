@@ -1998,8 +1998,12 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._flags |= kSCBAngle;
 			break;
 		case 36:
-			stream.read(unk, 12); // alignment bytes
-			hexdumpIfNotZero(unk, 12, "Frame::readSpriteDataD7(): sprite.unk: ");
+		case 38:	// part of the field
+			{
+				int size = finishPosition - stream.pos();
+				stream.read(unk, size); // alignment bytes
+				hexdumpIfNotZero(unk, size, "Frame::readSpriteDataD7(): sprite.unk: ");
+			}
 			break;
 		default:
 			// This means that a `case` label has to be split at this position
