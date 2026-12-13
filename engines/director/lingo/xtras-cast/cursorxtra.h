@@ -56,6 +56,10 @@ public:
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new CursorXtraCastMember(cast, castId, *this)); }
 
+	bool hasField(int field) override;
+	Datum getField(int field) override;
+	void setField(int field, const Datum &d) override;
+
 	bool getCursorInfo(CastMemberID &image, CastMemberID &mask);
 
 	Common::String formatInfo() override;

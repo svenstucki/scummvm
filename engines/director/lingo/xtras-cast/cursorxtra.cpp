@@ -24,6 +24,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/castmember/xtra.h"
+#include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/cursorxtra.h"
 
 namespace Director {
@@ -102,6 +103,41 @@ bool CursorXtraCastMember::getCursorInfo(CastMemberID &image, CastMemberID &mask
 	image = CastMemberID(_info.member, castLib);
 	mask = _info.mask ? CastMemberID(_info.mask, castLib) : CastMemberID();
 	return true;
+}
+
+bool CursorXtraCastMember::hasField(int field) {
+	switch (field) {
+	case kTheCursorSize:
+		return true;
+	default:
+		break;
+	}
+	return CastMember::hasField(field);
+}
+
+Datum CursorXtraCastMember::getField(int field) {
+	switch (field) {
+	case kTheCursorSize:
+		return Datum((int)_info.sizePx);
+	default:
+		break;
+	}
+	return CastMember::getField(field);
+}
+
+void CursorXtraCastMember::setField(int field, const Datum &d) {
+	switch (field) {
+	case kTheCursorSize:
+		if (d.type != INT || (d.u.i != 16 && d.u.i != 32)) {
+			warning("CursorXtraCastMember::setField(): Invalid cursorSize %s", d.asString(true).c_str());
+			return;
+		}
+		_info.sizePx = d.u.i;
+		return;
+	default:
+		break;
+	}
+	CastMember::setField(field, d);
 }
 
 Common::String CursorXtraCastMember::formatInfo() {

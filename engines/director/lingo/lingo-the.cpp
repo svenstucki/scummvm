@@ -363,6 +363,7 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"transitionType",kTheTransitionType,500 },//				D5 p
 
 	// XtrasCastMember fields
+	{ kTheCast,		"cursorSize",	kTheCursorSize,	600 },//						D6 p, Cursor Asset Xtra
 	{ kTheCast,		"interface",	kTheInterface,	500 },//					D5 p
 	{ kTheCast,		"mediaBusy",	kTheMediaBusy,	600 },//						D6 p
 
