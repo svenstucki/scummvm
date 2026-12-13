@@ -46,6 +46,7 @@ struct Picture {
 	Picture() {}
 	Picture(Image::ImageDecoder &img);
 	Picture(Picture &picture);
+	Picture(const Graphics::Surface &surface, const byte *palette, int numColors);
 	~Picture();
 private:
 	void copyPalette(const byte *src, int numColors);
