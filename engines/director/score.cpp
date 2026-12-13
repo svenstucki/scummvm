@@ -516,11 +516,11 @@ void Score::updateCurrentFrame() {
 		for (uint ch = 0; ch < _channels.size(); ch++) {
 			Sprite *sprite = _channels[ch]->_sprite;
 			Sprite *frameSprite = _currentFrame->_sprites[ch];
-			// Auto-puppeted properties only last until the end of the sprite span
-			if (_version >= kFileVer600 && sprite->_spriteListIdx != frameSprite->_spriteListIdx)
-				sprite->_autoPuppet = kAPNone;
-			else
+			// Auto-puppeted properties last until the end of the sprite span
+			if (_version < kFileVer600)
 				sprite->releaseAutoPuppet(frameSprite->_copyBackMask);
+			else if (sprite->_spriteListIdx != frameSprite->_spriteListIdx)
+				sprite->_autoPuppet = kAPNone;
 		}
 
 		// Finally, update the channels and buffer any dirty rectangles.
