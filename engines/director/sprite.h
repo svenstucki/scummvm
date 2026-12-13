@@ -199,8 +199,8 @@ public:
 
 	// D7+
 	byte _flags;
-	byte _fgColorG, _fgColorB;		// R component sits in _foreColor
-	byte _bgColorG, _bgColorB;		// R component sits in _backColor
+	byte _fgColorR, _fgColorG, _fgColorB;	// R holds the palette index if the color isn't RGB
+	byte _bgColorR, _bgColorG, _bgColorB;
 	int32 _angleRot;
 	int32 _angleSkew;
 

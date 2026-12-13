@@ -135,7 +135,7 @@ struct Datum {	/* interpreter stack type */
 		int	i;				/* INT, ARGC, ARGCNORET */
 		double f;			/* FLOAT */
 		Common::String *s;	/* STRING, VARREF, OBJECT */
-		FArray *farr;	/* ARRAY, POINT, RECT */
+		FArray *farr;	/* ARRAY, COLOR, POINT, RECT */
 		PArray *parr; /* PARRAY */
 		AbstractObject *obj; /* OBJECT */
 		ChunkReference *cref; /* CHUNKREF */

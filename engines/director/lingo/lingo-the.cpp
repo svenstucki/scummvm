@@ -206,10 +206,12 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 
 const TheEntityField fields[] = {
 	{ kTheSprite,	"backColor",	kTheBackColor,	200 },// D2 p
+	{ kTheSprite,	"bgColor",		kTheBackColor,	700 },//							D7 p
 	{ kTheSprite,	"blend",		kTheBlend,		400 },//				D4 p
 	{ kTheSprite,	"bottom",		kTheBottom,		200 },// D2 p
 	{ kTheSprite,	"castNum",		kTheCastNum,	200 },// D2 p
 	{ kTheSprite,	"castLibNum",	kTheCastLibNum,	500 },//					D5 p
+	{ kTheSprite,	"color",		kTheForeColor,	700 },//							D7 p
 	{ kTheSprite,	"constraint",	kTheConstraint, 200 },// D2 p
 	{ kTheSprite,	"currentTime",	kTheCurrentTime,600 },//						D6 p
 	{ kTheSprite,	"cursor",		kTheCursor,		200 },// D2 p
@@ -256,8 +258,10 @@ const TheEntityField fields[] = {
 	// Common cast fields
 	{ kTheCast,		"antiAlias",	kTheAntiAlias,	500 },//					D5 p (?), documented in D7
 	{ kTheCast,		"backColor",	kTheBackColor,	400 },//				D4 p
+	{ kTheCast,		"bgColor",		kTheBackColor,	700 },//							D7 p
 	{ kTheCast,		"castLibNum",	kTheCastLibNum,	500 },// 					D5 p
 	{ kTheCast,		"castType",		kTheCastType,	400 },//				D4 p
+	{ kTheCast,		"color",		kTheForeColor,	700 },//							D7 p
 	{ kTheCast,		"cuePointNames",kTheCuePointNames,600 },//						D6 p
 	{ kTheCast,		"cuePointTimes",kTheCuePointTimes,600 },//						D6 p
 	{ kTheCast,		"filename",		kTheFileName,	400 },//				D4 p
@@ -1858,9 +1862,19 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	switch (field) {
 	case kTheBackColor:
 		{
-			uint32 newColor = g_director->transformColor(d.asInt());
+			uint32 color = d.asInt();
+			uint32 newColor = g_director->transformColor(color);
 			if (newColor != sprite->_backColor) {
 				sprite->_backColor = newColor;
+				if ((color >> 24) == kColorRGB) {
+					sprite->_bgColorR = color >> 16;
+					sprite->_bgColorG = color >> 8;
+					sprite->_bgColorB = color;
+					sprite->_colorcode |= 0x20;
+				} else {
+					sprite->_bgColorR = color;
+					sprite->_colorcode &= ~0x20;
+				}
 				channel->setDirty();
 
 				// Based on Director in a Nutshell, page 15
@@ -1978,9 +1992,19 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheForeColor:
 		{
-			uint32 newColor = g_director->transformColor(d.asInt());
+			uint32 color = d.asInt();
+			uint32 newColor = g_director->transformColor(color);
 			if (newColor != sprite->_foreColor) {
 				sprite->_foreColor = newColor;
+				if ((color >> 24) == kColorRGB) {
+					sprite->_fgColorR = color >> 16;
+					sprite->_fgColorG = color >> 8;
+					sprite->_fgColorB = color;
+					sprite->_colorcode |= 0x10;
+				} else {
+					sprite->_fgColorR = color;
+					sprite->_colorcode &= ~0x10;
+				}
 				channel->setDirty();
 			}
 
@@ -2554,6 +2578,22 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName) {
 		g_lingo->push(d);
 		g_debugger->propReadHook(propName);
 		return;
+	} else if (obj.type == COLOR) {
+		if (propName.equalsIgnoreCase("red")) {
+			d = obj.u.farr->arr[0];
+		} else if (propName.equalsIgnoreCase("green")) {
+			d = obj.u.farr->arr[1];
+		} else if (propName.equalsIgnoreCase("blue")) {
+			d = obj.u.farr->arr[2];
+		} else if (propName.equalsIgnoreCase("colorType")) {
+			d = Datum("rgb");
+			d.type = SYMBOL;
+		} else {
+			g_lingo->lingoError("Lingo::getObjectProp: Color <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
+		}
+		g_lingo->push(d);
+		g_debugger->propReadHook(propName);
+		return;
 	} else if (obj.type == CASTREF) {
 		Movie *movie = _vm->getCurrentMovie();
 		if (!movie) {
@@ -2718,6 +2758,18 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			obj.u.farr->arr[3] = obj.u.farr->arr[1].asInt() + val.asInt();
 		} else {
 			g_lingo->lingoError("Lingo::setObjectProp: Rect <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
+		}
+		g_debugger->propWriteHook(propName);
+		return;
+	} else if (obj.type == COLOR) {
+		if (propName.equalsIgnoreCase("red")) {
+			obj.u.farr->arr[0] = val.asInt();
+		} else if (propName.equalsIgnoreCase("green")) {
+			obj.u.farr->arr[1] = val.asInt();
+		} else if (propName.equalsIgnoreCase("blue")) {
+			obj.u.farr->arr[2] = val.asInt();
+		} else {
+			g_lingo->lingoError("Lingo::setObjectProp: Color <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
 		}
 		g_debugger->propWriteHook(propName);
 		return;

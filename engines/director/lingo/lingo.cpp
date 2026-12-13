@@ -1053,6 +1053,7 @@ void Datum::reset() {
 			delete u.s;
 			break;
 		case ARRAY:
+		case COLOR:
 		case POINT:
 		case RECT:
 			delete u.farr;
@@ -1128,6 +1129,10 @@ int Datum::asInt() const {
 		break;
 	case INT:
 		res = u.i;
+		break;
+	case COLOR:
+		// Tagged RGB value, see LB::b_rgb()
+		res = (int)((kColorRGB << 24) | ((u.farr->arr[0].asInt() & 0xff) << 16) | ((u.farr->arr[1].asInt() & 0xff) << 8) | (u.farr->arr[2].asInt() & 0xff));
 		break;
 	case FLOAT:
 		if (g_director->getVersion() < 400) {
@@ -1319,6 +1324,9 @@ Common::String Datum::asString(bool printonly) const {
 
 		s += ")";
 		break;
+	case COLOR:
+		s = Common::String::format("rgb( %d, %d, %d )", u.farr->arr[0].asInt(), u.farr->arr[1].asInt(), u.farr->arr[2].asInt());
+		break;
 	case MENUREF:
 		s = Common::String::format("menu(%d, %d)", u.menu->menuIdNum, u.menu->menuItemIdNum);
 		break;
@@ -1352,6 +1360,7 @@ Datum Datum::clone() const {
 	Datum result;
 	switch (type) {
 	case ARRAY:
+	case COLOR:
 	case POINT:
 	case RECT:
 		result.type = type;
@@ -1412,6 +1421,8 @@ const char *Datum::type2str(bool ilk) const {
 		return "CASTLIBREF";
 	case CHUNKREF:
 		return "CHUNKREF";
+	case COLOR:
+		return ilk ? "color" : "COLOR";
 	case FIELDREF:
 		return "FIELDREF";
 	case FLOAT:
@@ -1476,6 +1487,7 @@ int Datum::equalTo(const Datum &d, bool ignoreCase) const {
 			return compareStringEquality(asString(), d.asString());
 		}
 	case ARRAY:
+	case COLOR:
 	case POINT:
 	case RECT:
 		// Compare element by element.

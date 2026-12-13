@@ -385,6 +385,7 @@ enum DatumType {
 	CASTREF,
 	CASTLIBREF,
 	CHUNKREF,
+	COLOR,
 	FIELDREF,
 	FLOAT,
 	GLOBALREF,
@@ -420,6 +421,9 @@ enum LPPFlag {
 	kLPPForceD2 = 1 << 1,
 	kLPPTrimGarbage = 1 << 2,
 };
+
+// Tag in the top byte of a Lingo RGB color
+const uint32 kColorRGB = 0x01;
 
 struct CastMemberID {
 	int member;
