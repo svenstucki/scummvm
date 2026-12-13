@@ -122,6 +122,8 @@ void b_puppetSprite(int nargs);
 void b_puppetTempo(int nargs);
 void b_puppetTransition(int nargs);
 void b_ramNeeded(int nargs);
+void b_color(int nargs);
+void b_rgb(int nargs);
 void b_rollOver(int nargs);
 void b_sendAllSprites(int nargs);
 void b_sendSprite(int nargs);

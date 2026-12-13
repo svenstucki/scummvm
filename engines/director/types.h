@@ -421,6 +421,9 @@ enum LPPFlag {
 	kLPPTrimGarbage = 1 << 2,
 };
 
+// Tag in the top byte of a Lingo RGB color
+const uint32 kColorRGB = 0x01;
+
 struct CastMemberID {
 	int member;
 	int castLib;

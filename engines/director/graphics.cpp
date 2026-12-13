@@ -41,6 +41,10 @@ namespace Director {
  * Used to upgrade to 32-bit color if required.
  **/
 uint32 DirectorEngine::transformColor(uint32 color) {
+	// Color created by Lingo rgb()
+	if ((color >> 24) == kColorRGB)
+		return transformColorRGB((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
+
 	if (_pixelformat.bytesPerPixel == 1)
 		return color;
 
@@ -50,6 +54,14 @@ uint32 DirectorEngine::transformColor(uint32 color) {
 		return _wm->findBestColor((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
 
 	return _wm->findBestColor(_currentPalette[color * 3], _currentPalette[color * 3 + 1], _currentPalette[color * 3 + 2]);
+}
+
+uint32 DirectorEngine::transformColorRGB(byte r, byte g, byte b) {
+	if (r == 0x00 && g == 0x00 && b == 0x00)
+		return getColorBlack();
+	if (r == 0xff && g == 0xff && b == 0xff)
+		return getColorWhite();
+	return _wm->findBestColor(r, g, b);
 }
 
 void DirectorEngine::loadPatterns() {

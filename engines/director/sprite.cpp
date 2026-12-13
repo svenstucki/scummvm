@@ -86,8 +86,8 @@ void Sprite::reset() {
 
 	// D7+
 	_flags = 0;
-	_fgColorG = _fgColorB = 0;
-	_bgColorG = _bgColorB = 0;
+	_fgColorR = _fgColorG = _fgColorB = 0;
+	_bgColorR = _bgColorG = _bgColorB = 0;
 	_angleRot = 0;
 	_angleSkew = 0;
 }
@@ -143,8 +143,10 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_spriteListIdx = sprite._spriteListIdx;
 
 	_flags = sprite._flags;
+	_fgColorR = sprite._fgColorR;
 	_fgColorG = sprite._fgColorG;
 	_fgColorB = sprite._fgColorB;
+	_bgColorR = sprite._bgColorR;
 	_bgColorG = sprite._bgColorG;
 	_bgColorB = sprite._bgColorB;
 	_angleRot = sprite._angleRot;
@@ -740,11 +742,13 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		_foreColor = nextSprite->_foreColor;
 		_fgColorB = nextSprite->_fgColorB;
 		_fgColorG = nextSprite->_fgColorG;
+		_fgColorR = nextSprite->_fgColorR;
 	}
 	if (!getAutoPuppet(kAPBackColor) && (nextSprite->_copyBackMask & kSCBBackColor)) {
 		_backColor = nextSprite->_backColor;
 		_bgColorB = nextSprite->_bgColorB;
 		_bgColorG = nextSprite->_bgColorG;
+		_bgColorR = nextSprite->_bgColorR;
 	}
 	if (!getAutoPuppet(kAPCast)) {
 		if (nextSprite->_copyBackMask & kSCBCastId) {

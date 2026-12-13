@@ -184,6 +184,7 @@ static const BuiltinProto builtins[] = {
 	{ "showGlobals",	LB::b_showGlobals,	0, 0, 200, CBLTIN },	// D2 c
 	{ "showLocals",		LB::b_showLocals,	0, 0, 200, CBLTIN },	// D2 c
 	// Score
+	{ "color",			LB::b_color,		2, 4, 700, FBLTIN },	//						D7 f
 	{ "constrainH",		LB::b_constrainH,	2, 2, 200, FBLTIN },	// D2 f
 	{ "constrainV",		LB::b_constrainV,	2, 2, 200, FBLTIN },	// D2 f
 	{ "copyToClipBoard",LB::b_copyToClipBoard,1,1,400, CBLTIN }, 	//			D4 c
@@ -205,6 +206,7 @@ static const BuiltinProto builtins[] = {
 	{ "puppetTempo",	LB::b_puppetTempo,	1, 1, 200, CBLTIN },	// D2 c
 	{ "puppetTransition",LB::b_puppetTransition,-1,0,200, CBLTIN },	// D2 c
 	{ "ramNeeded",		LB::b_ramNeeded,	2, 2, 300, FBLTIN },	//		D3.1 f
+	{ "rgb",			LB::b_rgb,			1, 3, 700, FBLTIN },	//						D7 f
 	{ "rollOver",		LB::b_rollOver,		0, 1, 200, FBLTIN },	// D2 f
 	{ "sendAllSprites",	LB::b_sendAllSprites,-1,0,600, HBLTIN },	// 					D6 c (also usable as function)
 	{ "sendSprite",		LB::b_sendSprite,	-1,0, 600, HBLTIN },	// 					D6 c (also usable as function)
@@ -3594,6 +3596,48 @@ void LB::b_ramNeeded(int nargs) {
 	// We do not need RAM, we have it all
 
 	g_lingo->push(Datum(0));
+}
+
+void LB::b_color(int nargs) {
+	// color(#rgb, red, green, blue) or color(#paletteIndex, index)
+	Datum type = g_lingo->peek(nargs - 1);
+
+	if (type.type == SYMBOL && type.u.s->equalsIgnoreCase("rgb") && nargs == 4) {
+		b_rgb(3);
+		Datum color = g_lingo->pop();
+		g_lingo->pop();
+		g_lingo->push(color);
+	} else if (type.type == SYMBOL && type.u.s->equalsIgnoreCase("paletteIndex") && nargs == 2) {
+		int index = g_lingo->pop().asInt();
+		g_lingo->pop();
+		g_lingo->push(index);
+	} else {
+		warning("LB::b_color(): Unsupported arguments");
+		g_lingo->dropStack(nargs);
+		g_lingo->pushVoid();
+	}
+}
+
+void LB::b_rgb(int nargs) {
+	// TODO: Implement a color datum; for now this is an int tagged with kColorRGB,
+	// as plain ints below 256 are palette indices
+	uint32 color = 0;
+	if (nargs == 3) {
+		byte b = g_lingo->pop().asInt();
+		byte g = g_lingo->pop().asInt();
+		byte r = g_lingo->pop().asInt();
+		color = (r << 16) | (g << 8) | b;
+	} else if (nargs == 1) {
+		// "#RRGGBB" or "RRGGBB"
+		Common::String hex = g_lingo->pop().asString();
+		if (hex.hasPrefix("#"))
+			hex.deleteChar(0);
+		color = strtoul(hex.c_str(), nullptr, 16) & 0xffffff;
+	} else {
+		warning("LB::b_rgb(): Expected 1 or 3 arguments, got %d", nargs);
+		g_lingo->dropStack(nargs);
+	}
+	g_lingo->push((int)((kColorRGB << 24) | color));
 }
 
 void LB::b_rollOver(int nargs) {
