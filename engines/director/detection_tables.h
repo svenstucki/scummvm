@@ -9897,9 +9897,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 							   "PUEBLO.DXR", "f:c0fa4a38f797ff6efa454373a9195b01", 10141276, Common::ES_ESP, 700),
 
 	// Ein Fall für TKKG: Wer stoppt den Feuerteufel? (bilingual DE/EN)
-	MACGAME2("tkkg7", "", "TKKG-Start", "0944b962ebb00f4b5d5149d220f8449b", 113458,
-						  "Score.dxr", "c1a18f5a5a71148ef469841ccb253771", 16804, 702),
-	WINGAME1("tkkg7", "", "InData/TKKG 7.exe", "t:96593e22c401be8551764b51f6f68c62", 1892382, 702),
+	// Some scenes switch to a palette their bitmaps don't use, which only looks right in true color
+	MACGAME2f("tkkg7", "", "TKKG-Start", "0944b962ebb00f4b5d5149d220f8449b", 113458,
+						   "Score.dxr", "c1a18f5a5a71148ef469841ccb253771", 16804, 702, GF_TRUECOLOR),
+	WINGAME1f("tkkg7", "", "InData/TKKG 7.exe", "t:96593e22c401be8551764b51f6f68c62", 1892382, 702, GF_TRUECOLOR),
 
 	// Windows installer is also Director
 	MACGAME1_l("tkkgkit", "", "Phantombild Start", "0944b962ebb00f4b5d5149d220f8449b", 115498, Common::DE_DEU, 702),
