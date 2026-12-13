@@ -215,6 +215,7 @@ enum TheFieldType {
 	kTheCuePointTimes,
 	kTheCurrentTime,
 	kTheCursor,
+	kTheCursorSize,
 	kTheDepth,
 	kTheDigitalVideoType,
 	kTheDirectToStage,
