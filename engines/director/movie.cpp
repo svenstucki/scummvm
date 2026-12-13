@@ -699,6 +699,16 @@ int Movie::getCastLibIDByName(const Common::String &name) {
 	return -1;
 }
 
+int Movie::getCastLibIDByFileName(const Common::String &fileName) {
+	Common::Path path = findCastPath(fileName);
+	for (auto &it : _casts) {
+		Common::SharedPtr<Archive> archive = it._value->getArchive();
+		if (it._value->_isExternal && archive && archive->getPathName() == path)
+			return it._key;
+	}
+	return 0;
+}
+
 void Movie::setCastLibName(const Common::String &name, int castLib) {
 	if (!_casts.contains(castLib)) {
 		warning("Movie::setCastLibName: castLib %d not found", castLib);

@@ -106,6 +106,9 @@ public:
 	void loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Resource *res);
 	void loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id);
 	void loadCastLibInfo(Common::SeekableReadStreamEndian &stream, uint16 id);
+	void loadCastLibRefs(Common::SeekableReadStreamEndian &stream);
+	CastMemberID resolveCastLibRef(int index, int member) const;
+	int getCastLibRef(int castLib) const;
 	void loadLingoContext(Common::SeekableReadStreamEndian &stream);
 	void loadExternalSound(Common::SeekableReadStreamEndian &stream);
 	void loadSord(Common::SeekableReadStreamEndian &stream);
@@ -174,6 +177,7 @@ public:
 	Common::Platform _platform;
 	uint16 _castLibID;
 	uint32 _libResourceId;
+	Common::Array<int> _castLibRefs;
 	bool _isExternal;
 
 	CharMap _macCharsToWin;

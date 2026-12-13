@@ -255,11 +255,15 @@ void FilmLoopCastMember::load() {
 		_score->loadFrames(*loop, _cast->_version, true);
 		delete loop;
 
-		// Members in the film loop's own cast library are stored with castLib -1
+		// Film loop sprites store their castLib as an index into the cast's
+		// 'ccl ' list, or -1 for the film loop's own cast library
 		for (auto &frame : _score->_scoreCache) {
 			for (auto &sprite : frame->_sprites) {
-				if (sprite && sprite->_castId.castLib == -1)
-					sprite->setCast(CastMemberID(sprite->_castId.member, _cast->_castLibID), !sprite->_stretch);
+				if (!sprite || !sprite->_castId.member)
+					continue;
+				CastMemberID id = _cast->resolveCastLibRef(sprite->_castId.castLib, sprite->_castId.member);
+				if (id != sprite->_castId)
+					sprite->setCast(id, !sprite->_stretch);
 			}
 		}
 	} else {
