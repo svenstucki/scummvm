@@ -877,6 +877,11 @@ void Cast::loadCast() {
 			libResourceId = _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', '*'), casStar[0]).libResourceId;
 	}
 
+	if ((r = _castArchive->getFirstResource(MKTAG('c', 'c', 'l', ' '), libResourceId)) != nullptr) {
+		loadCastLibRefs(*r);
+		delete r;
+	}
+
 	if (cast.size() > 0) {
 		debugC(2, kDebugLoading, "****** Loading CASt resources for libId %d (%s), resourceId %d", _castLibID, _castName.c_str(), libResourceId);
 
@@ -2273,6 +2278,51 @@ void Cast::loadCastLibInfo(Common::SeekableReadStreamEndian &stream, uint16 id) 
 		stream.hexdump(stream.size());
 	}
 	debugC(5, kDebugLoading, "Cast::loadCastLibInfo(): %d", id);
+}
+
+// Cast libraries referenced by the members of this cast, 'ccl ' resource
+//
+// Members store the castLib of e.g. their palette as an index into this list
+void Cast::loadCastLibRefs(Common::SeekableReadStreamEndian &stream) {
+	_castLibRefs.clear();
+
+	uint32 tableOffset = stream.readUint32();
+	stream.seek(tableOffset);
+	uint16 count = stream.readUint16();
+	Common::Array<uint32> offsets(count);
+	for (auto &it : offsets)
+		it = stream.readUint32();
+	stream.readUint32(); // total size of the items
+	uint32 itemsBase = stream.pos();
+
+	for (auto &it : offsets) {
+		stream.seek(itemsBase + it);
+		int castLib = stream.readUint16();
+		Common::String path = stream.readPascalString();
+		if (!castLib)
+			castLib = _movie->getCastLibIDByFileName(path);
+
+		debugC(5, kDebugLoading, "Cast::loadCastLibRefs(): %d: '%s' -> castLib %d", _castLibRefs.size(), path.c_str(), castLib);
+		_castLibRefs.push_back(castLib);
+	}
+}
+
+CastMemberID Cast::resolveCastLibRef(int index, int member) const {
+	if (index == -1)
+		return CastMemberID(member, _castLibID);
+	if (index >= 0 && index < (int)_castLibRefs.size())
+		return CastMemberID(member, _castLibRefs[index]);
+	return CastMemberID(member, index);
+}
+
+int Cast::getCastLibRef(int castLib) const {
+	if (castLib == _castLibID)
+		return -1;
+	for (uint i = 0; i < _castLibRefs.size(); i++) {
+		if (_castLibRefs[i] == castLib)
+			return i;
+	}
+	return castLib;
 }
 
 Common::CodePage Cast::getFileEncoding() {
