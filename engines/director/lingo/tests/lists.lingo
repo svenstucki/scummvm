@@ -203,6 +203,28 @@ scummVMAssert(getPos(list1, 3) = 3)
 -- count
 
 
+-- Director 7 compiles obj.prop.count to count with 2 arguments
+set save to the scummvmVersion
+set testList to [#a: [4, 5, 6]]
+set the scummvmVersion to 700
+set res to count(testList, #a)
+set the scummvmVersion to save
+scummvmAssertEqual(res, 3)
+
+
+-- deleteAll
+set save to the scummvmVersion
+set testList to [1, 2, 3]
+set testList2 to testList
+set testList3 to [#a: 1, #b: 2]
+set the scummvmVersion to 700
+deleteAll testList
+deleteAll testList3
+set the scummvmVersion to save
+scummvmAssertEqual(count(testList2), 0)
+scummvmAssertEqual(count(testList3), 0)
+
+
 -- deleteAt (uses getAt as basis)
 set testList to [1, 2, 3, 4, 5]
 deleteAt testList, 3
@@ -332,6 +354,18 @@ scummvmAssertEqual(getOne(testList, subItem), 3)
 set testList to [#a, #b, #c, #d, #e]
 scummvmAssertEqual(getProp(testList, 3), #c)
 
+-- Director 7 compiles obj.prop[i] to getProp/getPropRef with 3 arguments
+set save to the scummvmVersion
+set testList to [#a: [4, 5, 6], #b: [#c: 7]]
+set the scummvmVersion to 700
+set res1 to getProp(testList, #a, 2)
+set res2 to getPropRef(testList, #a, 3)
+set res3 to getPropRef(testList, #b, #c)
+set the scummvmVersion to save
+scummvmAssertEqual(res1, 5)
+scummvmAssertEqual(res2, 6)
+scummvmAssertEqual(res3, 7)
+
 
 -- getPropAt
 
@@ -369,6 +403,13 @@ setAt lst,3,5
 scummvmAssertEqual(lst, [0,0,5])
 setAt lst,2,5
 scummvmAssertEqual(lst, [0,5,5])
+
+set lst to [#a: 1]
+setAt lst,#a,2
+scummvmAssertEqual(lst, [#a: 2])
+setAt lst,#b,3
+scummvmAssertEqual(lst, [#a: 2, #b: 3])
+scummvmAssertEqual(getAt(lst, #b), 3)
 
 
 -- setProp
