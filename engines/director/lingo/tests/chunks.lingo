@@ -33,6 +33,15 @@ scummvmAssertEqual(line 2 to 4 of src, "brown fox" & RETURN & "jumped over" & RE
 scummvmAssertEqual(line 2 to 1000 of src, "brown fox" & RETURN & "jumped over" & RETURN & "the lazy dog")
 scummvmAssertEqual(line 1000 of src, "")
 
+-- D7 chunk access, src.char[2..4]
+set src = "the quick,brown fox" & RETURN & "jumped over"
+scummvmAssertEqual(getProp(src, #char, 2), "h")
+scummvmAssertEqual(getProp(src, #char, 2, 4), "he ")
+scummvmAssertEqual(getProp(src, #word, 2, 3), "quick,brown fox")
+scummvmAssertEqual(getProp(src, #item, 1), "the quick")
+scummvmAssertEqual(getProp(src, #line, 2), "jumped over")
+scummvmAssertEqual(getProp(src, #line, 3), "")
+
 put "abcdefghijklmnopqrstuvwxyz" into field 1
 scummvmAssertEqual(char 2 of field 1, "b")
 scummvmAssertEqual(char 2 to 0 of field 1, "b")
