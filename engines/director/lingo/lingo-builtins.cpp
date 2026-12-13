@@ -84,7 +84,8 @@ static const BuiltinProto builtins[] = {
 	{ "addAt",			LB::b_addAt,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "addProp",		LB::b_addProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "append",			LB::b_append,		2, 2, 400, HBLTIN_LIST },	//			D4 h
-	{ "count",			LB::b_count,		1, 1, 400, FBLTIN_LIST },	//			D4 f
+	{ "count",			LB::b_count,		1, 2, 400, FBLTIN_LIST },	//			D4 f
+	{ "deleteAll",		LB::b_deleteAll,	1, 1, 700, HBLTIN_LIST },	//						D7 h
 	{ "deleteAt",		LB::b_deleteAt,		2, 2, 400, HBLTIN_LIST },	//			D4 h
 	{ "deleteOne",		LB::b_deleteOne,	2, 2, 400, HBLTIN_LIST },	//			D4 h, documented in D5
 	{ "deleteProp",		LB::b_deleteProp,	2, 2, 400, HBLTIN_LIST },	//			D4 h
@@ -97,6 +98,7 @@ static const BuiltinProto builtins[] = {
 	{ "getOne",			LB::b_getOne,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPos",			LB::b_getPos,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getProp",		LB::b_getProp,		2, 4, 400, FBLTIN_LIST },	//			D4 f
+	{ "getPropRef",		LB::b_getProp,		3, 4, 700, FBLTIN_LIST },	//						D7 f
 	{ "getPropAt",		LB::b_getPropAt,	2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "list",			LB::b_list,			-1,0, 400, FBLTIN_LIST },	//			D4 f
 	{ "listP",			LB::b_listP,		1, 1, 400, FBLTIN_LIST },	//			D4 f
@@ -938,6 +940,10 @@ void LB::b_append(int nargs) {
 }
 
 void LB::b_count(int nargs) {
+	if (nargs > 1) {
+		// D7 compiles obj.prop.count to count(obj, #prop)
+		b_getProp(nargs);
+	}
 	Datum list = g_lingo->pop();
 	Datum result;
 	result.type = INT;
@@ -959,6 +965,16 @@ void LB::b_count(int nargs) {
 	}
 
 	g_lingo->push(result);
+}
+
+void LB::b_deleteAll(int nargs) {
+	Datum list = g_lingo->pop();
+	TYPECHECK2(list, ARRAY, PARRAY);
+
+	if (list.type == ARRAY)
+		list.u.farr->arr.clear();
+	else
+		list.u.parr->arr.clear();
 }
 
 void LB::b_deleteAt(int nargs) {
@@ -1137,8 +1153,17 @@ void LB::b_getaProp(int nargs) {
 
 void LB::b_getAt(int nargs) {
 	Datum indexD = g_lingo->pop();
-	TYPECHECK2(indexD, INT, FLOAT);
 	Datum list = g_lingo->pop();
+
+	// list[#prop]
+	if (list.type == PARRAY && indexD.type != INT && indexD.type != FLOAT) {
+		g_lingo->push(list);
+		g_lingo->push(indexD);
+		b_getaProp(nargs);
+		return;
+	}
+
+	TYPECHECK2(indexD, INT, FLOAT);
 	int index = indexD.asInt();
 
 	switch (list.type) {
@@ -1235,11 +1260,20 @@ void LB::b_getPos(int nargs) {
 }
 
 void LB::b_getProp(int nargs) {
-	// Only used for strings, ignored otherwise
-	int endChunk = (nargs > 3) ? g_lingo->pop().asInt() : 0;
-	int startChunk = (nargs > 2) ? g_lingo->pop().asInt() : 0;
+	Datum end = (nargs > 3) ? g_lingo->pop() : Datum();
+	Datum start = (nargs > 2) ? g_lingo->pop() : Datum();
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
+
+	if (nargs == 3 && list.type != STRING) {
+		// D7 compiles obj.prop[1] to getProp(obj, #prop, 1)
+		g_lingo->push(list);
+		g_lingo->push(prop);
+		b_getProp(2);
+		g_lingo->push(start);
+		b_getAt(2);
+		return;
+	}
 
 	switch (list.type) {
 	case STRING: {
@@ -1259,7 +1293,7 @@ void LB::b_getProp(int nargs) {
 			g_lingo->push(Datum());
 			return;
 		}
-		g_lingo->push(LC::chunkRef(type, startChunk, endChunk, list).eval());
+		g_lingo->push(LC::chunkRef(type, start.asInt(), end.asInt(), list).eval());
 		break;
 	}
 	case ARRAY:
@@ -1513,6 +1547,15 @@ void LB::b_setAt(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
+
+	// list[#prop] = value
+	if (list.type == PARRAY && indexD.type != INT && indexD.type != FLOAT) {
+		g_lingo->push(list);
+		g_lingo->push(indexD);
+		g_lingo->push(value);
+		b_setaProp(nargs);
+		return;
+	}
 
 	TYPECHECK2(indexD, INT, FLOAT);
 	TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
