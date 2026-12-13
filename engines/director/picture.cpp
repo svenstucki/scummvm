@@ -36,6 +36,11 @@ Picture::Picture(Picture &picture) {
 	copyPalette(picture._palette, picture._paletteColors);
 }
 
+Picture::Picture(const Graphics::Surface &surface, const byte *palette, int numColors) {
+	_surface.copyFrom(surface);
+	copyPalette(palette, numColors);
+}
+
 Picture::~Picture() {
 	_surface.free();
 }

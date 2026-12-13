@@ -188,6 +188,7 @@ static const BuiltinProto builtins[] = {
 	{ "constrainH",		LB::b_constrainH,	2, 2, 200, FBLTIN },	// D2 f
 	{ "constrainV",		LB::b_constrainV,	2, 2, 200, FBLTIN },	// D2 f
 	{ "copyToClipBoard",LB::b_copyToClipBoard,1,1,400, CBLTIN }, 	//			D4 c
+	{ "crop",			LB::b_crop,			2, 2, 700, CBLTIN },	//						D7 c
 	{ "duplicate",		LB::b_duplicate,	1, 2, 400, CBLTIN },	//			D4 c
 	{ "editableText",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2
 	{ "erase",			LB::b_erase,		1, 1, 400, CBLTIN },	//			D4 c
@@ -2799,6 +2800,21 @@ void LB::b_constrainV(int nargs) {
 void LB::b_copyToClipBoard(int nargs) {
 	Datum d = g_lingo->pop();
 	g_director->_clipBoard = new CastMemberID(d.asMemberID());
+}
+
+void LB::b_crop(int nargs) {
+	Datum rect = g_lingo->pop();
+	Datum d = g_lingo->pop();
+	TYPECHECK(rect, RECT);
+
+	CastMemberID id = d.asMemberID();
+	CastMember *member = g_director->getCurrentMovie()->getCastMember(id);
+	if (!member || member->_type != kCastBitmap) {
+		g_lingo->lingoError("b_crop(): %s is not a bitmap", id.asString().c_str());
+		return;
+	}
+	((BitmapCastMember *)member)->crop(Common::Rect(rect.u.farr->arr[0].asInt(), rect.u.farr->arr[1].asInt(),
+		rect.u.farr->arr[2].asInt(), rect.u.farr->arr[3].asInt()));
 }
 
 void LB::b_duplicate(int nargs) {

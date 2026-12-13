@@ -904,9 +904,38 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 		_ditheredImg = nullptr;
 	}
 
+	const Graphics::Surface &surf = _picture->_surface;
+	if (surf.w != _initialRect.width() || surf.h != _initialRect.height()) {
+		Common::Point offset = getRegistrationOffset();
+		_initialRect = Common::Rect(surf.w, surf.h);
+		_regX = offset.x;
+		_regY = offset.y;
+	}
+
 	// Make sure we get redrawn
 	setModified(true);
-	// TODO: Should size be adjusted?
+}
+
+void BitmapCastMember::crop(const Common::Rect &rect) {
+	load();
+
+	Common::Rect cropRect(rect);
+	cropRect.clip(Common::Rect(_picture->_surface.w, _picture->_surface.h));
+	if (cropRect.isEmpty()) {
+		warning("BitmapCastMember::crop(): Rect %d,%d,%d,%d is outside of the bitmap", PRINT_RECT(rect));
+		return;
+	}
+
+	PictureReference cropped;
+	cropped._picture = new Picture(*_picture);
+	cropped._picture->_surface.free();
+	cropped._picture->_surface.copyFrom(_picture->_surface.getSubArea(cropRect));
+
+	// The registration point stays at the same place in the image
+	Common::Point offset = getRegistrationOffset() - Common::Point(cropRect.left, cropRect.top);
+	setPicture(cropped);
+	_regX = _initialRect.left + offset.x;
+	_regY = _initialRect.top + offset.y;
 }
 
 void BitmapCastMember::setPicture(Image::ImageDecoder &image, bool adjustSize) {
