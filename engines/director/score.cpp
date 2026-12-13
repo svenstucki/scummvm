@@ -2023,7 +2023,7 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 		_spriteRecordSize = _framesStream->readUint16();
 		_numChannels = _framesStream->readUint16();
 
-		if (_framesVersion > 13) {
+		if (_framesVersion >= 13) {	// D7
 			_numChannelsDisplayed = _framesStream->readUint16(); // Up to 500
 		} else {
 			if (_framesVersion <= 7)    // Director5
