@@ -1467,6 +1467,13 @@ Datum LC::eqDataStrict(Datum d1, Datum d2) {
 	if (d1.type == STRING && d2.type == STRING) {
 		return Datum(*d1.u.s == *d2.u.s ? 1 : 0);
 	}
+	// D6+ compares a string with a number or symbol by converting
+	// the latter to a string, so "001" does not match 1.
+	if (g_director->getVersion() >= 600 && (d1.type == STRING) != (d2.type == STRING)) {
+		const Datum &other = d1.type == STRING ? d2 : d1;
+		if (other.type == INT || other.type == FLOAT || other.type == SYMBOL)
+			return Datum(d1.asString() == d2.asString() ? 1 : 0);
+	}
 	// ARRAYs and PARRAYs will do a pointer check,
 	// not a contents check
 	if (d1.isArray() && d2.isArray()) {
