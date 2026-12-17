@@ -3528,6 +3528,11 @@ void LB::b_puppetSprite(int nargs) {
 			Sprite *target = sc->getSpriteById(spriteId);
 			bool val = (bool)state.asInt();
 			target->_puppet = val;
+			// Returning the sprite to the score also releases auto-puppeted properties
+			if (!val && g_director->getVersion() >= 600) {
+				target->_autoPuppet = kAPNone;
+				sc->getChannelById(spriteId)->setDirty();
+			}
 		} else {
 			warning("b_puppetSprite: sprite index out of bounds");
 		}
