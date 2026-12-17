@@ -277,11 +277,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		} else {
 			pos = event.mouse;
 
-			if (g_director->getVersion() >= 600) {
-				if (_lastClickedSpriteId && _lastClickedSpriteId != spriteId) {
-					processInputEvent(kEventMouseUpOutSide, _lastClickedSpriteId, pos);
-				}
-			}
+			_mouseDownSpriteId = spriteId;
 
 			// FIXME: Check if these are tracked with the right mouse button
 			_lastEventTime = g_director->getMacTicks();
@@ -341,6 +337,12 @@ bool Movie::processSysEvent(Common::Event &event) {
 					}
 				}
 			}
+
+			// The sprite that got the mouseDown learns about a release elsewhere,
+			// before the sprite under the pointer gets the mouseUp
+			if (g_director->getVersion() >= 600 && _mouseDownSpriteId && _mouseDownSpriteId != spriteId)
+				processInputEvent(kEventMouseUpOutSide, _mouseDownSpriteId, pos);
+			_mouseDownSpriteId = 0;
 
 			result = processInputEvent(ev, 0, pos);
 
