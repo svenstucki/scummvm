@@ -407,7 +407,15 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		// If there's a blend factor set, it's dealt with in the alpha handling block.
 		// Otherwise, treat it like a Matte image.
 	case kInkTypeCopy: {
-		if (p->applyColor) {
+		if (p->applyColor && sizeof(T) > 1) {
+			// Deeper images map black to the foreground, white to the background
+			// and blend the colors in between
+			byte rSrc, gSrc, bSrc, rFg, gFg, bFg, rBg, gBg, bBg;
+			decomposeColor(wm, src, rSrc, gSrc, bSrc);
+			decomposeColor(wm, p->foreColor, rFg, gFg, bFg);
+			decomposeColor(wm, p->backColor, rBg, gBg, bBg);
+			*dst = wm->findBestColor(lerpByte(rFg, rBg, rSrc, 255), lerpByte(gFg, gBg, gSrc, 255), lerpByte(bFg, bBg, bSrc, 255));
+		} else if (p->applyColor) {
 			*dst = (src == p->colorBlack) ? p->foreColor : ((src == p->colorWhite) ? p->backColor : *dst);
 		} else {
 			*dst = src;
