@@ -277,6 +277,11 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, BitmapCastMember &
 	_picture = source._picture ? new Picture(*source._picture) : nullptr;
 	_ditheredImg = nullptr;
 	_matte = nullptr;
+	if (source._alpha) {
+		_alpha = new Graphics::Surface();
+		_alpha->copyFrom(*source._alpha);
+	}
+	_alphaThreshold = source._alphaThreshold;
 
 	_pitch = source._pitch;
 	_regX = source._regX;
@@ -316,6 +321,7 @@ BitmapCastMember::~BitmapCastMember() {
 		_matte = nullptr;
 	}
 	freeFlippedMatte();
+	freeAlpha();
 }
 
 Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
@@ -590,6 +596,23 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 			_matte = nullptr;
 		}
 
+		// Pixels below the alpha threshold count as background, like white ones
+		if (_alpha && _alpha->w == _picture->_surface.w && _alpha->h == _picture->_surface.h) {
+			Graphics::Surface *alpha = _alpha;
+			if (alpha->w != tmp.w || alpha->h != tmp.h)
+				alpha = _alpha->scale(tmp.w, tmp.h, false);
+			for (int y = 0; y < tmp.h; y++) {
+				for (int x = 0; x < tmp.w; x++) {
+					if (*(const byte *)alpha->getBasePtr(x, y) < _alphaThreshold)
+						tmp.setPixel(x, y, whiteColor);
+				}
+			}
+			if (alpha != _alpha) {
+				alpha->free();
+				delete alpha;
+			}
+		}
+
 		Graphics::FloodFill matteFill(&tmp, whiteColor, 0, true);
 
 		for (int yy = 0; yy < tmp.h; yy++) {
@@ -617,6 +640,14 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 	}
 
 	tmp.free();
+}
+
+void BitmapCastMember::freeAlpha() {
+	if (_alpha) {
+		_alpha->free();
+		delete _alpha;
+		_alpha = nullptr;
+	}
 }
 
 void BitmapCastMember::freeFlippedMatte() {
@@ -846,6 +877,14 @@ void BitmapCastMember::load() {
 	setPicture(*img, true);
 	_isChanged = wasChanged;
 
+	if (tag == MKTAG('B', 'I', 'T', 'D') && (_updateFlags & kFlagFollowAlpha) && _cast->_version >= kFileVer700) {
+		const Graphics::Surface *alpha = ((BITDDecoder *)img)->getAlpha();
+		if (alpha) {
+			_alpha = new Graphics::Surface();
+			_alpha->copyFrom(*alpha);
+		}
+	}
+
 	if (ConfMan.getBool("dump_scripts")) {
 
 		Common::String prepend = _cast->getMacName();
@@ -872,6 +911,7 @@ void BitmapCastMember::unload() {
 
 	delete _picture;
 	_picture = new Picture();
+	freeAlpha();
 
 	if (_ditheredImg) {
 		_ditheredImg->free();
@@ -896,6 +936,7 @@ PictureReference *BitmapCastMember::getPicture() const {
 void BitmapCastMember::setPicture(PictureReference &picture) {
 	delete _picture;
 	_picture = new Picture(*picture._picture);
+	freeAlpha();
 
 	// Force redither
 	if (_ditheredImg) {
@@ -941,6 +982,7 @@ void BitmapCastMember::crop(const Common::Rect &rect) {
 void BitmapCastMember::setPicture(Image::ImageDecoder &image, bool adjustSize) {
 	delete _picture;
 	_picture = new Picture(image);
+	freeAlpha();
 	if (adjustSize) {
 		auto surf = image.getSurface();
 		_size = surf->pitch * surf->h + _picture->getPaletteSize();

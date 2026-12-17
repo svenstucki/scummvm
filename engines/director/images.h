@@ -70,9 +70,12 @@ public:
 	const Graphics::Surface *getSurface() const override { return _surface; }
 	const Graphics::Palette &getPalette() const override { return _palette; }
 	void loadPalette(Common::SeekableReadStream &stream);
+	// Alpha channel of 32-bit images, kept apart from the color surface
+	const Graphics::Surface *getAlpha() const { return _alpha; }
 
 private:
 	Graphics::Surface *_surface;
+	Graphics::Surface *_alpha = nullptr;
 	Graphics::Palette _palette;
 	uint16 _bitsPerPixel;
 	uint16 _version;

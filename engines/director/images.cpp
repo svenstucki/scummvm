@@ -190,6 +190,12 @@ void BITDDecoder::destroy() {
 	_surface->free();
 	delete _surface;
 	_surface = nullptr;
+
+	if (_alpha) {
+		_alpha->free();
+		delete _alpha;
+		_alpha = nullptr;
+	}
 }
 
 void BITDDecoder::loadPalette(Common::SeekableReadStream &stream) {
@@ -274,6 +280,11 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 
 	uint32 color;
 
+	if (_bitsPerPixel == 32 && pixels.size() > 0) {
+		_alpha = new Graphics::Surface();
+		_alpha->create(_surface->w, _surface->h, Graphics::PixelFormat::createFormatCLUT8());
+	}
+
 	if (pixels.size() > 0) {
 		for (y = 0; y < _surface->h; y++) {
 			for (x = 0; x < _surface->w;) {
@@ -326,6 +337,7 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 							pixels[(((y * _surface->w * 4)) + (x + 3 * _surface->w))];
 					}
 					*((uint32 *)_surface->getBasePtr(x, y)) = (color << 8) | 0xff;
+					*((byte *)_alpha->getBasePtr(x, y)) = skipCompression ? pixels[(y * _surface->w * 4) + x * 4] : pixels[(y * _surface->w * 4) + x];
 					x++;
 					break;
 
