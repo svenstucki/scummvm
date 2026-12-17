@@ -242,18 +242,26 @@ bool Movie::processSysEvent(Common::Event &event) {
 			if (g_director->getVersion() >= 600)
 				spriteId = _score->getMouseSpriteIDFromPos(pos, true);
 
+			// Director doesn't run these in the middle of another handler
+			auto processRolloverEvent = [&](LEvent ev, int targetId) {
+				if (!_lingo->_state->callstack.empty() || _lingo->_currentInputEvent.type != VOIDSYM)
+					queueInputEvent(ev, targetId, pos);
+				else
+					processEvent(ev, targetId);
+			};
+
 			if (spriteId > 0) {
 				if (spriteId != _lastEnteredChannelId) {
 					if (_lastEnteredChannelId) {
-						processEvent(kEventMouseLeave, _lastEnteredChannelId);
+						processRolloverEvent(kEventMouseLeave, _lastEnteredChannelId);
 					}
 
 					_lastEnteredChannelId = spriteId;
-					processEvent(kEventMouseEnter, spriteId);
+					processRolloverEvent(kEventMouseEnter, spriteId);
 				}
 			} else {
 				if (_lastEnteredChannelId) {
-					processEvent(kEventMouseLeave, _lastEnteredChannelId);
+					processRolloverEvent(kEventMouseLeave, _lastEnteredChannelId);
 					_lastEnteredChannelId = 0;
 				}
 			}
