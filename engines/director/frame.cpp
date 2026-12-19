@@ -1273,7 +1273,8 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			break;
 		case 120+2:
 			_mainChannels.palette.paletteId.member = stream.readSint16();
-			if (!g_director->hasPalette(_mainChannels.palette.paletteId))
+			// Builtin palettes are stored with castLib -1; castLib 0 means no palette is set
+			if (_mainChannels.palette.paletteId.castLib == 0 || !g_director->hasPalette(_mainChannels.palette.paletteId))
 				_mainChannels.palette.paletteId = CastMemberID();
 			if (!_mainChannels.palette.paletteId.isNull())
 				_mainChannels.scoreCachedPaletteId = _mainChannels.palette.paletteId;
