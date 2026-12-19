@@ -203,6 +203,36 @@ void FileIO::close(ObjectType type) {
 	g_lingo->_globalvars[xlibName] = Datum();
 }
 
+// File contents with a single position shared by reads and writes
+class FileIOReadWriteStream : public Common::MemoryWriteStreamDynamic, public Common::SeekableReadStream {
+public:
+	FileIOReadWriteStream() : MemoryWriteStreamDynamic(DisposeAfterUse::YES), _eos(false) {}
+
+	uint32 read(void *dataPtr, uint32 dataSize) override {
+		if (dataSize > _size - _pos) {
+			dataSize = _size - _pos;
+			_eos = true;
+		}
+		if (dataSize) {
+			memcpy(dataPtr, _ptr, dataSize);
+			_ptr += dataSize;
+			_pos += dataSize;
+		}
+		return dataSize;
+	}
+
+	bool eos() const override { return _eos; }
+	int64 pos() const override { return _pos; }
+	int64 size() const override { return _size; }
+	bool seek(int64 offset, int whence = SEEK_SET) override {
+		_eos = false;
+		return MemoryWriteStreamDynamic::seek(offset, whence);
+	}
+
+private:
+	bool _eos;
+};
+
 // Initialization/disposal
 
 FileObject::FileObject(ObjectType objType) : Object<FileObject>("FileIO") {
@@ -210,6 +240,7 @@ FileObject::FileObject(ObjectType objType) : Object<FileObject>("FileIO") {
 	_filename = nullptr;
 	_inStream = nullptr;
 	_outStream = nullptr;
+	_modified = false;
 	_lastError = kErrorNone;
 }
 
@@ -218,6 +249,7 @@ FileObject::FileObject(const FileObject &obj) : Object<FileObject>(obj) {
 	_filename = nullptr;
 	_inStream = nullptr;
 	_outStream = nullptr;
+	_modified = false;
 	_lastError = kErrorNone;
 }
 
@@ -237,12 +269,9 @@ Datum FileObject::getProp(const Common::String &propName) {
 }
 
 FileIOError FileObject::open(const Common::String &origpath, const Common::String &mode) {
-	Common::SaveFileManager *saves = g_system->getSavefileManager();
 	Common::String path = origpath;
 	Common::String option = mode;
 	char dirSeparator = g_director->_dirSeparator;
-
-	Common::String prefix = savePrefix();
 
 	if (option.hasPrefix("?")) {
 		option = option.substr(1);
@@ -257,7 +286,7 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 
 	// We pretend that drive E:\ is a read-only CD-ROM
 	// It helps with CD checks in many games
-	if (option.equalsIgnoreCase("write") || option.equalsIgnoreCase("append")) {
+	if (option.equalsIgnoreCase("write") || option.equalsIgnoreCase("append") || option.equalsIgnoreCase("readwrite")) {
 		if (origpath.hasPrefixIgnoreCase("E:\\"))
 			return kErrorIO;
 	}
@@ -267,35 +296,29 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 		return kErrorIO;
 	}
 
-	// Enforce target to the created files so they do not mix up
-	Common::String filenameOrig = lastPathComponent(path, dirSeparator);
-
-	Common::String filename = filenameOrig;
-	if (!filename.hasPrefixIgnoreCase(prefix))
-		filename = prefix + filenameOrig;
+	Common::String filename = saveFileName(path, dirSeparator);
 
 	if (option.equalsIgnoreCase("read")) {
-		_inStream = saves->openForLoading(filename);
-		if (!_inStream) {
-			// Maybe we're trying to read one of the game files
-			Common::Path location = findPath(origpath);
-			Common::SeekableReadStream *file = Common::MacResManager::openFileOrDataFork(location);
-			if (!file) {
-				return saveFileError();
-			}
-			_inStream = file;
-		}
+		_inStream = openExisting(filename, origpath);
+		if (!_inStream)
+			return saveFileError();
 	} else if (option.equalsIgnoreCase("write")) {
 		// OutSaveFile is not seekable so create a separate seekable stream
 		// which will be written to the save file upon disposal
 		_outStream = new Common::MemoryWriteStreamDynamic(DisposeAfterUse::YES);
+	} else if (option.equalsIgnoreCase("readwrite")) {
+		Common::SeekableReadStream *inFile = openExisting(filename, origpath);
+		if (!inFile)
+			return saveFileError();
+		FileIOReadWriteStream *stream = new FileIOReadWriteStream();
+		stream->writeStream(inFile);
+		stream->seek(0);
+		delete inFile;
+		_inStream = stream;
+		_outStream = stream;
 	} else if (option.equalsIgnoreCase("append")) {
-		Common::SeekableReadStream *inFile = saves->openForLoading(filename);
-		if (!inFile) {
-			// Create file if it doesn't exist.
-			Common::Path location = findPath(origpath);
-			inFile = Common::MacResManager::openFileOrDataFork(location);
-		}
+		// Create file if it doesn't exist.
+		Common::SeekableReadStream *inFile = openExisting(filename, origpath);
 		_outStream = new Common::MemoryWriteStreamDynamic(DisposeAfterUse::YES);
 		if (inFile) {
 			byte b = inFile->readByte();
@@ -310,16 +333,69 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 	}
 
 	_filename = new Common::String(filename);
+	_modified = false;
 	return kErrorNone;
 }
 
+FileIOError FileObject::create(const Common::String &origpath) {
+	if (origpath.hasPrefixIgnoreCase("E:\\"))
+		return kErrorIO;
+	if (origpath.size() >= 2 && origpath[1] == ':' && (toupper(origpath[0]) > 'E'))
+		return kErrorIO;
+
+	Common::String path = origpath;
+	if (!path.hasSuffixIgnoreCase(".txt"))
+		path += ".txt";
+	Common::String filename = saveFileName(path, g_director->_dirSeparator);
+
+	Common::SeekableReadStream *existing = openExisting(filename, origpath);
+	if (existing) {
+		delete existing;
+		return kErrorFileExists;
+	}
+
+	Common::OutSaveFile *outFile = g_system->getSavefileManager()->openForSaving(filename, false);
+	if (!outFile)
+		return kErrorIO;
+	outFile->finalize();
+	delete outFile;
+	((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_addFile(filename);
+	return kErrorNone;
+}
+
+Common::String FileObject::saveFileName(const Common::String &path, char dirSeparator) {
+	// Enforce target to the created files so they do not mix up
+	Common::String prefix = savePrefix();
+	Common::String filename = lastPathComponent(path, dirSeparator);
+	if (!filename.hasPrefixIgnoreCase(prefix))
+		filename = prefix + filename;
+	return filename;
+}
+
+Common::SeekableReadStream *FileObject::openExisting(const Common::String &filename, const Common::String &origpath) {
+	Common::SaveFileManager *saves = g_system->getSavefileManager();
+	Common::SeekableReadStream *file = saves->openForLoading(filename);
+	// The save file manager can't load empty files
+	if (!file && saves->getError().getCode() == Common::kNoError && saves->exists(filename))
+		return new Common::MemoryReadStream(nullptr, 0);
+	if (!file) {
+		// Maybe we're trying to open one of the game files
+		file = Common::MacResManager::openFileOrDataFork(findPath(origpath));
+	}
+	return file;
+}
+
 void FileObject::clear() {
+	// In read/write mode both point to the same stream
+	if (_inStream && _outStream)
+		_inStream = nullptr;
+
 	if (_outStream) {
 		// When opening a file in write mode with FileIO, any existing data is only destroyed
 		// after the first write. In order to be compatible with the POSIX expectation that
 		// opening a write handle destroys the file, we need to defer the actual save operation
 		// until after we know data has been written.
-		if (_outStream->size()) {
+		if (_modified) {
 			Common::SaveFileManager *saves = g_system->getSavefileManager();
 			Common::OutSaveFile *outFile = saves->openForSaving(*_filename, false);
 			outFile->write(_outStream->getData(), _outStream->size());
@@ -348,7 +424,7 @@ void FileObject::dispose() {
 
 FileIOError FileObject::saveFileError() {
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
-	if (saves->getError().getCode()) {
+	if (saves->getError().getCode() != Common::kNoError && saves->getError().getCode() != Common::kPathDoesNotExist) {
 		warning("SaveFileManager error %d: %s", saves->getError().getCode(), saves->getErrorDesc().c_str());
 		return kErrorIO;
 	} else {
@@ -396,7 +472,7 @@ void FileIO::m_openFile(int nargs) {
 	Common::String option;
 	switch (mode) {
 	case 0:
-		option = "append";
+		option = "readwrite";
 		break;
 	case 1:
 		option = "read";
@@ -419,8 +495,13 @@ void FileIO::m_closeFile(int nargs) {
 	me->clear();
 }
 
-// FIXME: split out filename-to-savegame logic from open() so we can implement createFile
-XOBJSTUB(FileIO::m_createFile, 0)
+void FileIO::m_createFile(int nargs) {
+	FileObject *me = static_cast<FileObject *>(g_lingo->_state->me.u.obj);
+	Common::String path = g_lingo->pop().asString();
+
+	me->_lastError = me->create(path);
+	g_lingo->push(Datum(me->_lastError));
+}
 
 void FileIO::m_displayOpen(int nargs) {
 	g_lingo->push(getFileNameFromModal(false, Common::String(), Common::String(), "txt"));
@@ -580,6 +661,7 @@ void FileIO::m_writeChar(int nargs) {
 	}
 
 	me->_outStream->writeByte(ch);
+	me->_modified = true;
 	g_lingo->push(Datum(kErrorNone));
 }
 
@@ -595,6 +677,7 @@ void FileIO::m_writeString(int nargs) {
 	Common::U32String unicodeString = Common::U32String(d.asString(), Common::kUtf8);
 	Common::String encodedString = unicodeString.encode(g_director->getPlatformEncoding());
 	me->_outStream->writeString(encodedString);
+	me->_modified = true;
 
 	g_lingo->push(Datum(kErrorNone));
 }
@@ -716,6 +799,9 @@ void FileIO::m_error(int nargs) {
 		break;
 	case kErrorNoDiskInDrive:
 		result = Datum("No disk in drive");
+		break;
+	case kErrorFileExists:
+		result = Datum("File already exists");
 		break;
 	case kErrorDirectoryNotFound:
 		result = Datum("Directory not found");

@@ -48,7 +48,8 @@ enum FileIOError {
 	kErrorNoSuchDrive = -56,
 	kErrorReadOnly = -61, // undocumented
 	kErrorNoDiskInDrive = -65,
-	kErrorDirectoryNotFound = -120
+	kErrorDirectoryNotFound = -120,
+	kErrorFileExists = -122
 };
 
 class FileObject : public Object<FileObject> {
@@ -56,6 +57,7 @@ public:
 	Common::String *_filename;
 	Common::SeekableReadStream *_inStream;
 	Common::MemoryWriteStreamDynamic *_outStream;
+	bool _modified;
 	FileIOError _lastError;
 
 public:
@@ -67,9 +69,14 @@ public:
 	Datum getProp(const Common::String &propName) override;
 
 	FileIOError open(const Common::String &origpath, const Common::String &mode);
+	FileIOError create(const Common::String &origpath);
 	void clear();
 	FileIOError saveFileError();
 	void dispose() override;
+
+private:
+	static Common::String saveFileName(const Common::String &path, char dirSeparator);
+	static Common::SeekableReadStream *openExisting(const Common::String &filename, const Common::String &origpath);
 };
 
 namespace FileIO {
