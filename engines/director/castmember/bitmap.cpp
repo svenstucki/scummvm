@@ -577,7 +577,7 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 				}
 
 				// Skip entirety of image, scan only the corners
-				if (y > 0 && y < tmp.h - 1 && x == 0)
+				if (y > 0 && y < tmp.h - 1 && x == 0 && tmp.w > 1)
 					x = tmp.w - 2;
 			}
 		}
