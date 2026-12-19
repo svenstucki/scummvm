@@ -390,15 +390,14 @@ bool Channel::isMatteIntersect(Channel *channel) {
 	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastBitmap)
 		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox, channel->_sprite->getFlip());
 
-	if (myMatte && yourMatte) {
-		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
-			const byte *my = (const byte *)myMatte->getBasePtr(intersectRect.left - myBbox.left, i - myBbox.top);
-			const byte *your = (const byte *)yourMatte->getBasePtr(intersectRect.left - yourBbox.left, i - yourBbox.top);
+	// Bitmaps without a matte are fully opaque
+	for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
+		const byte *my = myMatte ? (const byte *)myMatte->getBasePtr(intersectRect.left - myBbox.left, i - myBbox.top) : nullptr;
+		const byte *your = yourMatte ? (const byte *)yourMatte->getBasePtr(intersectRect.left - yourBbox.left, i - yourBbox.top) : nullptr;
 
-			for (int j = intersectRect.left; j < intersectRect.right; j++, my++, your++)
-				if (*my && *your)
-					return true;
-		}
+		for (int j = 0; j < intersectRect.width(); j++)
+			if ((!my || my[j]) && (!your || your[j]))
+				return true;
 	}
 
 	return false;
@@ -416,14 +415,16 @@ bool Channel::isMatteBoxIntersect(Channel *channel) {
 	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
 		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox, _sprite->getFlip());
 
-	if (myMatte) {
-		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
-			const byte *my = (const byte *)myMatte->getBasePtr(intersectRect.left - myBbox.left, i - myBbox.top);
+	// Bitmaps without a matte are fully opaque
+	if (!myMatte)
+		return true;
 
-			for (int j = intersectRect.left; j < intersectRect.right; j++, my++)
-				if (*my)
-					return true;
-		}
+	for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
+		const byte *my = (const byte *)myMatte->getBasePtr(intersectRect.left - myBbox.left, i - myBbox.top);
+
+		for (int j = intersectRect.left; j < intersectRect.right; j++, my++)
+			if (*my)
+				return true;
 	}
 
 	return false;
@@ -446,20 +447,17 @@ bool Channel::isMatteWithin(Channel *channel) {
 	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastBitmap)
 		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox, channel->_sprite->getFlip());
 
-	if (myMatte && yourMatte) {
-		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
-			const byte *my = (const byte *)myMatte->getBasePtr(intersectRect.left - myBbox.left, i - myBbox.top);
-			const byte *your = (const byte *)yourMatte->getBasePtr(intersectRect.left - yourBbox.left, i - yourBbox.top);
+	// Bitmaps without a matte are fully opaque
+	for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
+		const byte *my = myMatte ? (const byte *)myMatte->getBasePtr(intersectRect.left - myBbox.left, i - myBbox.top) : nullptr;
+		const byte *your = yourMatte ? (const byte *)yourMatte->getBasePtr(intersectRect.left - yourBbox.left, i - yourBbox.top) : nullptr;
 
-			for (int j = intersectRect.left; j < intersectRect.right; j++, my++, your++)
-				if (!*my && *your)
-					return false;
-		}
-
-		return true;
+		for (int j = 0; j < intersectRect.width(); j++)
+			if (my && !my[j] && (!your || your[j]))
+				return false;
 	}
 
-	return false;
+	return true;
 }
 
 bool Channel::isActiveVideo() {
