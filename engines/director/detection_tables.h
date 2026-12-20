@@ -1080,6 +1080,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "suderhof",			"Geschichten vom Süderhof" },
 	{ "technicus",			"Technicus: Ten Hours Left" },
 	{ "tiefsee",			"S.O.S. Tiefsee" },
+	{ "tigerteam3",			"Tiger-Team 3: Alarm in der Kaugummi-Fabrik" },
 	{ "tivolaspielebox",	"Die tolle Spiele-Box" },
 	{ "tkkgkit",			"TKKG: Identikit" },
 	{ "vorsichthund",		"Vorsicht, bissiger Hund!" },
@@ -10655,6 +10656,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME2_l("sverigejakten", "", "STARTW95.EXE", "t:13b9b8939b4d35841805f97b9b298216", 2293279,
 									"DATA.CST", "t:5e63fa8c7a77ee41e0a6c294758140c2", 5616, Common ::SV_SWE, 851),
+
+	WINGAME1f_l("tigerteam3", "", "Setup/WinRoot/Terzio/Tiger-Team 3/Tigerteam3.exe",
+				"t:873a8bf788bb6447af497bbec3f19bd7", 3179524, Common::DE_DEU, 800, GF_TRUECOLOR),
 
 	// Ein Fall für TKKG: Das geheimnisvolle Testament (bilingual DE/EN)
 	MACGAME2("tkkg8", "", "TKKG-Start", "8c1b4ddb1adff89deaba119f7cf8df7b", 197195,
