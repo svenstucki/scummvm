@@ -81,7 +81,7 @@ static const BuiltinProto builtins[] = {
 	{ "string",			LB::b_string,		1, 1, 200, FBLTIN },	// D2 f
 	{ "value",		 	LB::b_value,		1, 1, 200, FBLTIN },	// D2 f
 	// Lists
-	{ "add",			LB::b_add,			2, 2, 400, HBLTIN_LIST },	//			D4 handler
+	{ "add",			LB::b_add,			2, 3, 400, HBLTIN_LIST },	//			D4 handler
 	{ "addAt",			LB::b_addAt,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "addProp",		LB::b_addProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "append",			LB::b_append,		2, 2, 400, HBLTIN_LIST },	//			D4 h
@@ -864,6 +864,15 @@ void LB::b_value(int nargs) {
 // Lists
 ///////////////////
 void LB::b_add(int nargs) {
+	if (nargs == 3) {
+		// add with a position behaves like addAt and drops the sort
+		Datum list = g_lingo->peek(2);
+		if (list.type == ARRAY)
+			list.u.farr->_sorted = false;
+		b_addAt(nargs);
+		return;
+	}
+
 	Datum value = g_lingo->pop();
 	Datum list = g_lingo->pop();
 
