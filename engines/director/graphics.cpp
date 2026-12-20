@@ -759,6 +759,13 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	}
 }
 
+static void decomposeColor(Graphics::MacWindowManager *wm, uint32 color, byte &r, byte &g, byte &b) {
+	if (wm->_pixelformat.bytesPerPixel == 1)
+		wm->getPaletteEntry(color, r, g, b);
+	else
+		wm->_pixelformat.colorToRGB(color, r, g, b);
+}
+
 void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask) {
 	if (!srf)
 		return;
@@ -775,7 +782,7 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 
 	// FAST PATH: if we're not doing any per-pixel ops,
 	// use the stock blitter. Your CPU will thank you.
-	if (!applyColor && !alpha && !ms) {
+	if (!applyColor && !alpha && !ms && !srfAlpha) {
 		Common::Rect offsetRect(
 			Common::Point(abs(srcRect.left - destRect.left), abs(srcRect.top - destRect.top)),
 			destRect.width(),
@@ -823,6 +830,15 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 				continue;
 
 			if (!(mask || srfMask) || (msk && (*msk++))) {
+				byte srcAlpha = 255;
+				uint32 oldColor = 0;
+				if (srfAlpha && srcPoint.x < srfAlpha->w && srcPoint.y < srfAlpha->h)
+					srcAlpha = *(const byte *)srfAlpha->getBasePtr(srcPoint.x, srcPoint.y);
+				if (srcAlpha == 0)
+					continue;
+				if (srcAlpha != 255)
+					oldColor = dst->getPixel(destRect.left + j, destRect.top + i);
+
 				if (d->_wm->_pixelformat.bytesPerPixel == 1) {
 					primitives->drawPoint(destRect.left + j, destRect.top + i,
 										preprocessColor(*((byte *)srf->getBasePtr(srcPoint.x, srcPoint.y))), this);
@@ -832,6 +848,14 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 				} else {
 					primitives->drawPoint(destRect.left + j, destRect.top + i,
 										preprocessColor(*((uint32 *)srf->getBasePtr(srcPoint.x, srcPoint.y))), this);
+				}
+
+				if (srcAlpha != 255) {
+					byte rOld, gOld, bOld, rNew, gNew, bNew;
+					decomposeColor(d->_wm, oldColor, rOld, gOld, bOld);
+					decomposeColor(d->_wm, dst->getPixel(destRect.left + j, destRect.top + i), rNew, gNew, bNew);
+					dst->setPixel(destRect.left + j, destRect.top + i, d->_wm->findBestColor(
+						lerpByte(rOld, rNew, srcAlpha, 255), lerpByte(gOld, gNew, srcAlpha, 255), lerpByte(bOld, bNew, srcAlpha, 255)));
 				}
 			}
 		}

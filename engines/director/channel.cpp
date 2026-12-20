@@ -156,6 +156,9 @@ DirectorPlotData Channel::getPlotData() {
 		pd.setApplyColor();
 	}
 
+	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
+		pd.srfAlpha = ((BitmapCastMember *)_sprite->_cast)->getAlpha(getBbox(), _sprite->getFlip());
+
 	pd.srfMask = nullptr;
 	if (_sprite->_cast && _sprite->_cast->_type == kCastText) {
 		// kInkTypeCopy -- no mask, default rendering

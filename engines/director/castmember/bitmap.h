@@ -48,6 +48,7 @@ public:
 	Graphics::Surface *getDitherImg();
 	void freeFlippedMatte();
 	void freeAlpha();
+	const Graphics::Surface *getAlpha(const Common::Rect &bbox, byte flip = 0);
 
 	bool hasField(int field) override;
 	Datum getField(int field) override;
@@ -79,6 +80,8 @@ public:
 	Graphics::Surface *_ditheredImg;
 	Graphics::Surface *_matte;
 	Graphics::Surface *_alpha = nullptr;
+	Graphics::Surface *_scaledAlpha = nullptr;
+	byte _scaledAlphaFlip = 0;
 	Graphics::Surface *_flippedMatte = nullptr;
 	byte _flippedMatteFlip = 0;
 

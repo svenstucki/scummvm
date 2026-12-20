@@ -370,6 +370,7 @@ struct DirectorPlotData {
 
 	Graphics::ManagedSurface *srf = nullptr;
 	Graphics::ManagedSurface *srfMask = nullptr;
+	const Graphics::Surface *srfAlpha = nullptr;
 	MacShape *ms = nullptr;
 
 	SpriteType sprite = kInactiveSprite;
@@ -397,7 +398,7 @@ struct DirectorPlotData {
 	DirectorPlotData(const DirectorPlotData &old) : d(old.d), sprite(old.sprite),
 	                                                ink(old.ink), alpha(old.alpha),
 	                                                backColor(old.backColor), foreColor(old.foreColor),
-	                                                srf(old.srf), dst(old.dst),
+	                                                srf(old.srf), srfAlpha(old.srfAlpha), dst(old.dst),
 	                                                destRect(old.destRect), srcPoint(old.srcPoint),
 	                                                colorWhite(old.colorWhite), colorBlack(old.colorBlack),
 	                                                applyColor(old.applyColor) {

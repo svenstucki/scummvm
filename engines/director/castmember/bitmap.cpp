@@ -648,6 +648,31 @@ void BitmapCastMember::freeAlpha() {
 		delete _alpha;
 		_alpha = nullptr;
 	}
+	if (_scaledAlpha) {
+		_scaledAlpha->free();
+		delete _scaledAlpha;
+		_scaledAlpha = nullptr;
+	}
+}
+
+const Graphics::Surface *BitmapCastMember::getAlpha(const Common::Rect &bbox, byte flip) {
+	if (!_alpha || bbox.isEmpty())
+		return nullptr;
+
+	if (!flip && _alpha->w == bbox.width() && _alpha->h == bbox.height())
+		return _alpha;
+
+	if (!_scaledAlpha || _scaledAlpha->w != bbox.width() || _scaledAlpha->h != bbox.height() || _scaledAlphaFlip != flip) {
+		if (_scaledAlpha) {
+			_scaledAlpha->free();
+			delete _scaledAlpha;
+		}
+		_scaledAlpha = _alpha->scale(bbox.width(), bbox.height(), false);
+		_scaledAlphaFlip = flip;
+		flipSurface(*_scaledAlpha, flip);
+	}
+
+	return _scaledAlpha;
 }
 
 void BitmapCastMember::freeFlippedMatte() {
