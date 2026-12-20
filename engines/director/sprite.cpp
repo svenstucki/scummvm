@@ -351,10 +351,10 @@ bool Sprite::getEditable() {
 }
 
 bool Sprite::respondsToMouse(bool rollOver) {
-	if (_moveable)
+	if (_moveable && !rollOver)
 		return true;
 
-	if (_cast && _cast->_type == kCastButton)
+	if (_cast && _cast->_type == kCastButton && !rollOver)
 		return true;
 
 	// A movie cast member is interactive only when its scripts are enabled:
@@ -362,23 +362,28 @@ bool Sprite::respondsToMouse(bool rollOver) {
 	if (_cast && _cast->_type == kCastMovie)
 		return ((MovieCastMember *)_cast)->_enableScripts;
 
-	// Behaviors without mouse handlers let the mouse through, e.g. for custom cursor sprites.
-	// Rollover events also pass through behaviors that only handle clicks, e.g. a dragged sprite.
+	// In D6+, clicks and rollover events each go to the topmost sprite with a script
+	// for that kind of event, and pass through sprites which only handle the other kind.
 	if (g_director->getVersion() >= 600) {
-		static const LEvent mouseEvents[] = {
-			kEventMouseEnter, kEventMouseLeave, kEventMouseWithin,
-			kEventMouseDown, kEventMouseUp, kEventRightMouseDown, kEventRightMouseUp, kEventMouseUpOutSide
-		};
-		uint numEvents = rollOver ? 3 : ARRAYSIZE(mouseEvents);
-		for (auto &behavior : _behaviors) {
-			ScriptContext *script = _movie->getScriptContext(kScoreScript, behavior.memberID);
-			if (!script)
-				continue;
-			for (uint i = 0; i < numEvents; i++) {
-				if (script->_eventHandlers.contains(mouseEvents[i]))
+		static const LEvent clickEvents[] = { kEventMouseDown, kEventMouseUp, kEventRightMouseDown, kEventRightMouseUp };
+		static const LEvent rollOverEvents[] = { kEventMouseEnter, kEventMouseLeave, kEventMouseWithin };
+		const LEvent *events = rollOver ? rollOverEvents : clickEvents;
+		uint numEvents = rollOver ? ARRAYSIZE(rollOverEvents) : ARRAYSIZE(clickEvents);
+
+		Common::Array<ScriptContext *> scripts;
+		for (auto &behavior : _behaviors)
+			scripts.push_back(_movie->getScriptContext(kScoreScript, behavior.memberID));
+		scripts.push_back(_movie->getScriptContext(kCastScript, _castId));
+
+		for (auto &script : scripts) {
+			for (uint i = 0; script && i < numEvents; i++) {
+				if (script->_eventHandlers.contains(events[i]))
 					return true;
 			}
 		}
+
+		if (rollOver)
+			return false;
 	}
 
 	ScriptContext *spriteScript = _movie->getScriptContext(kScoreScript, _scriptId);

@@ -187,7 +187,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		else
 			spriteId = _score->getMouseSpriteIDFromPos(event.mouse);
 
-		_currentHoveredSpriteId = spriteId;
+		_currentHoveredSpriteId = g_director->getVersion() >= 600 ? _score->getMouseSpriteIDFromPos(event.mouse, true) : spriteId;
 		_lastMousePos = event.mouse;
 	}
 
@@ -245,7 +245,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 					return true;
 
 			if (g_director->getVersion() >= 600)
-				spriteId = _score->getMouseSpriteIDFromPos(pos, true);
+				spriteId = _currentHoveredSpriteId;
 
 			// Director doesn't run these in the middle of another handler
 			auto processRolloverEvent = [&](LEvent ev, int targetId) {
