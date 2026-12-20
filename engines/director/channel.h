@@ -35,6 +35,7 @@ namespace Director {
 
 class Sprite;
 class Cursor;
+class DigitalVideoCastMember;
 class Score;
 
 class Channel {
@@ -63,6 +64,7 @@ public:
 	bool isMatteBoxIntersect(Channel *channel);
 	bool isMatteWithin(Channel *channel);
 	bool isActiveVideo();
+	void startVideo(DigitalVideoCastMember *video);
 	bool isVideoDirectToStage();
 
 	inline void setWidth(int w) { _sprite->setWidth(w); replaceWidget(); setNeedsDraw(); };
