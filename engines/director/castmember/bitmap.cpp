@@ -1392,11 +1392,9 @@ uint32 BitmapCastMember::writeBITDResource(Common::SeekableWriteStream *writeStr
 				break;
 
 			case 32:
-				color = *((uint32 *)_picture->_surface.getBasePtr(x, y));
-				ptr++;		// Ignore the Alpha value
-				*ptr = (color >> 16) & 0xFF; ptr++;
-				*ptr = (color >> 8) & 0xFF; ptr++;
-				*ptr = color & 0xFF; ptr++;
+				_picture->_surface.format.colorToRGB(*((uint32 *)_picture->_surface.getBasePtr(x, y)), ptr[1], ptr[2], ptr[3]);
+				ptr[0] = _alpha ? *(const byte *)_alpha->getBasePtr(x, y) : 0;
+				ptr += 4;
 				x++;
 				break;
 
