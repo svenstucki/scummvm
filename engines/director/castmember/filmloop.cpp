@@ -229,7 +229,7 @@ void FilmLoopCastMember::load() {
 		filmLoopId = _castId + _cast->_castIDoffset;
 		tag = MKTAG('S', 'C', 'V', 'W');
 		loop = _cast->getResource(tag, filmLoopId);
-	} else if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer800) {
+	} else if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer850) {
 		for (auto &it : _children) {
 			if (it.tag == MKTAG('S', 'C', 'V', 'W')) {
 				filmLoopId = it.index;
