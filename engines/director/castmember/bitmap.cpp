@@ -963,13 +963,6 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 	_picture = new Picture(*picture._picture);
 	freeAlpha();
 
-	// Force redither
-	if (_ditheredImg) {
-		_ditheredImg->free();
-		delete _ditheredImg;
-		_ditheredImg = nullptr;
-	}
-
 	const Graphics::Surface &surf = _picture->_surface;
 	if (surf.w != _initialRect.width() || surf.h != _initialRect.height()) {
 		Common::Point offset = getRegistrationOffset();
@@ -977,6 +970,24 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 		_regX = offset.x;
 		_regY = offset.y;
 	}
+
+	imageChanged();
+}
+
+void BitmapCastMember::imageChanged() {
+	// Drop everything derived from the old pixels
+	if (_ditheredImg) {
+		_ditheredImg->free();
+		delete _ditheredImg;
+		_ditheredImg = nullptr;
+	}
+	if (_matte) {
+		_matte->free();
+		delete _matte;
+		_matte = nullptr;
+	}
+	freeFlippedMatte();
+	_noMatte = false;
 
 	// Make sure we get redrawn
 	setModified(true);
@@ -1012,8 +1023,7 @@ void BitmapCastMember::setPicture(Image::ImageDecoder &image, bool adjustSize) {
 		auto surf = image.getSurface();
 		_size = surf->pitch * surf->h + _picture->getPaletteSize();
 	}
-	// Make sure we get redrawn
-	setModified(true);
+	imageChanged();
 }
 
 Common::Point BitmapCastMember::getRegistrationOffset() {
