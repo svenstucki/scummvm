@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/algorithm.h"
 #include "common/config-manager.h"
 #include "common/file.h"
 #include "common/substream.h"
@@ -728,6 +729,7 @@ bool RIFXArchive::openStream(Common::SeekableReadStream *stream, uint32 startOff
 		if (hasResource(MKTAG('F', 'i', 'l', 'e'), -1)) {
 			// Replace this archive with the embedded archive.
 			Common::Array<uint16> subFiles = getResourceIDList(MKTAG('F', 'i', 'l', 'e'));
+			Common::sort(subFiles.begin(), subFiles.end());
 			uint numFile;
 			int32 fileOffset = 0;
 			for (numFile = 0; numFile < subFiles.size(); numFile++) {
@@ -739,6 +741,8 @@ bool RIFXArchive::openStream(Common::SeekableReadStream *stream, uint32 startOff
 					break;
 			}
 			if (numFile < subFiles.size()) {
+				if (g_director->getVersion() >= 700)
+					_embeddedName = readEmbeddedName(endianStream, numFile);
 				_types.clear();
 				_resources.clear();
 				return openStream(_stream, fileOffset);
@@ -787,6 +791,37 @@ bool RIFXArchive::openStream(Common::SeekableReadStream *stream, uint32 startOff
 	}
 
 	return true;
+}
+
+Common::String RIFXArchive::readEmbeddedName(Common::SeekableReadStreamEndian &stream, uint32 fileIndex) {
+	const uint32 dictTag = MKTAG('D', 'i', 'c', 't');
+	if (!hasResource(dictTag, -1))
+		return Common::String();
+
+	// The Dict maps the original paths to indices in the list of embedded files
+	const Resource dict = _types[dictTag][getResourceIDList(dictTag)[0]];
+	const uint32 dictEnd = dict.offset + 8 + dict.size;
+	stream.seek(dict.offset + 8);
+	uint32 namesOffset = dict.offset + 16 + stream.readUint32();
+	stream.skip(12);
+	uint32 count = stream.readUint32();
+	stream.seek(dict.offset + 44);
+
+	for (uint32 i = 0; i < count && stream.pos() < dictEnd; i++) {
+		uint32 nameOffset = stream.readUint32();
+		if (stream.readUint32() != fileIndex)
+			continue;
+
+		stream.seek(namesOffset + nameOffset);
+		uint32 length = stream.readUint32();
+		if (stream.pos() > dictEnd || length > dictEnd - stream.pos())
+			break;
+
+		return Director::getFileName(decodePlatformEncoding(stream.readString(0, length)));
+	}
+
+	warning("RIFXArchive::readEmbeddedName: No name found for embedded file %d", fileIndex);
+	return Common::String();
 }
 
 bool RIFXArchive::readMemoryMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset, Common::SeekableMemoryWriteStream *dumpStream, uint32 movieStartOffset) {

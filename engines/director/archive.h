@@ -96,6 +96,7 @@ public:
 	Common::Path getPathName() const { return _pathName; }
 	Common::String getFileName() const;
 	void setPathName(const Common::Path &name) { _pathName = name; }
+	Common::String getEmbeddedName() const { return _embeddedName; }
 	virtual uint32 getFileSize();
 
 	bool isOpen() const { return _stream != 0; }
@@ -131,6 +132,7 @@ protected:
 	MovieChunkMap _movieChunks;
 
 	Common::Path _pathName;
+	Common::String _embeddedName;	// original file name of a movie embedded in a D7+ projector
 };
 
 class MacArchive : public Archive {
@@ -196,6 +198,7 @@ private:
 
 	bool readMemoryMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset, Common::SeekableMemoryWriteStream *dumpStream, uint32 movieStartOffset);
 	bool readAfterburnerMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset);
+	Common::String readEmbeddedName(Common::SeekableReadStreamEndian &stream, uint32 fileIndex);
 	void readCast(Common::SeekableReadStreamEndian &casStream, uint32 libResourceId);
 	void readKeyTable(Common::SeekableReadStreamEndian &keyStream);
 

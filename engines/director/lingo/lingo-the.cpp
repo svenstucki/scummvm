@@ -954,7 +954,11 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheMovie:
 	case kTheMovieName:
 		d.type = STRING;
-		d.u.s = new Common::String(movie->getMacName());
+		// Since D7, a movie embedded in a projector reports its original name
+		if (movie->getArchive() && !movie->getArchive()->getEmbeddedName().empty())
+			d.u.s = new Common::String(movie->getArchive()->getEmbeddedName());
+		else
+			d.u.s = new Common::String(movie->getMacName());
 		break;
 	case kTheMovieFileFreeSize:
 		d = 0;	// Let's pretend the movie is compactified
