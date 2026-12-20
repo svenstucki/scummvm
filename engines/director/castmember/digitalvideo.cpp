@@ -743,6 +743,10 @@ Common::String DigitalVideoCastMember::formatInfo() {
 }
 
 Common::Rect DigitalVideoCastMember::getInitialRect() {
+	// Members created from an Xtra don't know their size until the video is loaded
+	if (_initialRect.isEmpty() && !_video)
+		loadVideoFromCast();
+
 	// Sprites are sized from this rect, and the widget stretches the
 	// decoded frame to the sprite bbox, so scaling here scales rendering.
 	Common::Rect rect = _initialRect;
