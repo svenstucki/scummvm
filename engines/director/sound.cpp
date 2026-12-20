@@ -32,6 +32,7 @@
 #include "audio/decoders/raw.h"
 #include "audio/softsynth/pcspk.h"
 #include "audio/decoders/aiff.h"
+#include "audio/decoders/mp3.h"
 
 #include "director/director.h"
 #include "director/movie.h"
@@ -1046,6 +1047,17 @@ Audio::AudioStream *MoaStreamDecoder::getAudioStream(bool looping, bool forPuppe
 	Audio::RewindableAudioStream *stream = nullptr;
 	if (_format.equalsIgnoreCase("kMoaCfFormat_AIFF")) {
 		stream = Audio::makeAIFFStream(_stream, DisposeAfterUse::NO);
+	} else if (_format.equalsIgnoreCase("kMoaCfFormat_SWA")) {
+#ifdef USE_MAD
+		// Shockwave Audio: MP3 data following a length-prefixed header
+		uint32 headerSize = _stream->readUint32BE();
+		if (headerSize < _stream->size() - _stream->pos()) {
+			_stream->skip(headerSize);
+			stream = Audio::makeMP3Stream(_stream->readStream(_stream->size() - _stream->pos()), DisposeAfterUse::YES);
+		}
+#else
+		warning("Shockwave Audio requires MP3 support");
+#endif
 	} else {
 		warning("Unsupported Moa stream type '%s'", _format.c_str());
 		delete _stream;
