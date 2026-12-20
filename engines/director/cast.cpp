@@ -2092,7 +2092,11 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 		}
 		// fallthrough
 	case 16:
-		ci->mediaFormatName = castInfo.strings[16].readString();
+		{
+			// The length byte is missing in D8 movies, and for some members in D7 ones
+			InfoEntry &entry = castInfo.strings[16];
+			ci->mediaFormatName = entry.readString(entry.len && entry.data[0] < entry.len);
+		}
 		dumpS = Common::String::format("mediaFormatName: '%s', ", ci->mediaFormatName.c_str()) + dumpS;
 		// fallthrough
 	case 15:
