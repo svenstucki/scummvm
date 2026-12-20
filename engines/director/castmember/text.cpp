@@ -38,6 +38,40 @@
 
 namespace Director {
 
+// An empty field or button with the defaults of new()
+TextCastMember::TextCastMember(Cast *cast, uint16 castId, CastType type)
+		: CastMember(cast, castId) {
+	_type = type;
+	_loaded = true;
+
+	_initialRect = Common::Rect(200, 20);
+
+	_borderSize = 0;
+	_gutterSize = 0;
+	_boxShadow = 0;
+	_buttonType = kTypeButton;
+	_editable = false;
+	_maxHeight = _textHeight = 0;
+
+	_bgcolor = 0;
+	_fgcolor = g_director->getColorBlack();
+	_bgColorSet = false;
+
+	_textFlags = 0;
+	_scroll = 0;
+	_fontId = 1;
+	_height = 0;
+	_ascent = 0;
+	_fontSize = 12;
+	_textType = kTextTypeAdjustToFit;
+	_textAlign = kTextAlignCenter;
+	_textShadow = 0;
+	_textSlant = 0;
+	_bgpalinfo1 = _bgpalinfo2 = _bgpalinfo3 = 0xffff;
+	_fgpalinfo1 = _fgpalinfo2 = _fgpalinfo3 = 0;
+	_lineSpacing = 1;
+}
+
 TextCastMember::TextCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version, uint8 flags1, bool asButton)
 		: CastMember(cast, castId, stream) {
 	_type = kCastText;

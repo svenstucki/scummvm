@@ -84,6 +84,7 @@ CastMember::CastMember(Cast *cast, uint16 castId) : Object<CastMember>("CastMemb
 	_loaded = false;
 	_modified = true;
 	_isChanged = false;
+	_needsReload = false;
 
 	_objType = kCastMemberObj;
 

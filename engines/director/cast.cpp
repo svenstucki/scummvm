@@ -267,8 +267,18 @@ CastMember *Cast::setCastMember(int castId, CastMember *cast) {
 
 CastMember *Cast::createCastMember(CastType type, int castId) {
 	// Like in Director, the new member replaces the one in its slot
-	CastMember *member = new CastMember(this, castId);
-	member->_type = type;
+	CastMember *member;
+	switch (type) {
+	case kCastText:
+	case kCastButton:
+		member = new TextCastMember(this, castId, type);
+		break;
+	default:
+		warning("STUB: Cast::createCastMember(): creating placeholder for %s member %d in castLib %d", castType2str(type), castId, _castLibID);
+		member = new CastMember(this, castId);
+		member->_type = type;
+		break;
+	}
 	setCastMember(castId, member);
 	delete _castsInfo.getValOrDefault(castId, nullptr);
 	_castsInfo[castId] = new CastMemberInfo();

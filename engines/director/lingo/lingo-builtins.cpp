@@ -2952,7 +2952,6 @@ void LB::b_newMember(int nargs) {
 	if (castId <= 0)
 		castId = cast->getNextUnusedID();
 
-	warning("STUB: b_newMember: creating empty %s member %d in castLib %d", castType2str(type), castId, cast->_castLibID);
 	cast->createCastMember(type, castId);
 	g_lingo->push(Datum(CastMemberID(castId, cast->_castLibID)));
 }
