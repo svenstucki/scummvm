@@ -383,6 +383,10 @@ bool Movie::processSysEvent(Common::Event &event) {
 			break;
 		}
 		_vm->_keyFlags = event.kbd.flags;
+		if (_vm->_key) {
+			_vm->_keyPressed = _vm->_key;
+			_vm->_keyPressedCode = event.kbd.keycode;
+		}
 
 		if (event.kbd.keycode == Common::KEYCODE_LSHIFT || event.kbd.keycode == Common::KEYCODE_RSHIFT ||
 			event.kbd.keycode == Common::KEYCODE_LCTRL || event.kbd.keycode == Common::KEYCODE_RCTRL ||
@@ -408,6 +412,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 	}
 
 	case Common::EVENT_KEYUP:
+		if (event.kbd.keycode == _vm->_keyPressedCode)
+			_vm->_keyPressed = 0;
 		result = processInputEvent(kEventKeyUp, sc->getSpriteIDOfActiveWidget());
 		_vm->_keyFlags = event.kbd.flags;
 		return result;

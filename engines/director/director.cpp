@@ -112,6 +112,8 @@ DirectorEngine::DirectorEngine(OSystem *syst, const DirectorGameDescription *gam
 	_vfwPaletteHack = false;
 
 	_key = 0;
+	_keyPressed = 0;
+	_keyPressedCode = Common::KEYCODE_INVALID;
 	_keyCode = 0;
 	_keyFlags = 0;
 

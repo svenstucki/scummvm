@@ -315,6 +315,8 @@ public:
 	bool _vfwPaletteHack;
 
 	uint16 _key;
+	uint16 _keyPressed;	// character of the key that is held down
+	Common::KeyCode _keyPressedCode;
 	int _keyCode;
 	byte _keyFlags;
 	Common::Array<Common::KeyCode> _keysDown;
