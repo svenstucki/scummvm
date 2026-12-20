@@ -2724,6 +2724,9 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName) {
 
 		if (member->hasProp(propName)) {
 			d = member->getProp(propName);
+		} else if (g_director->getVersion() >= 700 && propName.equalsIgnoreCase("member")) {
+			// Unknown properties call the function of that name, so this is member(obj)
+			d = obj;
 		} else {
 			g_lingo->lingoError("Lingo::getObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
 		}
