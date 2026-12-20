@@ -60,6 +60,11 @@ bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager)
 	Common::Event event;
 	while (pollEvent(event)) {
 		if (event.type == Common::EVENT_KEYDOWN || event.type == Common::EVENT_KEYUP) {
+#ifdef MACOSX
+			// Macs have no Num Lock, the keypad always types digits
+			if (event.kbd.keycode >= Common::KEYCODE_KP0 && event.kbd.keycode <= Common::KEYCODE_KP9)
+				event.kbd.ascii = event.kbd.keycode - Common::KEYCODE_KP0 + '0';
+#endif
 			Common::Array<Common::KeyCode>::iterator it = Common::find(_keysDown.begin(), _keysDown.end(), event.kbd.keycode);
 			if (event.type == Common::EVENT_KEYUP && it != _keysDown.end())
 				_keysDown.erase(it);
