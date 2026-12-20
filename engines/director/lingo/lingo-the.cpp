@@ -2194,6 +2194,10 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		if ((bool)d.asInt() != channel->_visible) {
 			channel->_visible = (bool)d.asInt();
 			channel->setNeedsDraw();
+			if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
+				((DigitalVideoCastMember *)sprite->_cast)->setChannel(channel);
+				((DigitalVideoCastMember *)sprite->_cast)->updateHiddenPause();
+			}
 		}
 		break;
 	case kTheVolume:

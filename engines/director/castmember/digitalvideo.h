@@ -74,6 +74,7 @@ public:
 	void setStopTime(int stamp);
 	void setMovieTime(int units);
 	void setMovieRate(double rate);
+	void updateHiddenPause();
 	void startReverseAudio(uint time, double rate);
 	void stopReverseAudio();
 	bool loadReverseAudio();

@@ -451,6 +451,8 @@ void DigitalVideoCastMember::startVideo() {
 	else
 		_video->start();
 
+	updateHiddenPause();
+
 	debugC(2, kDebugImages, "STARTING VIDEO %s %d/%d", _filename.c_str(), getMovieCurrentTime(), getMovieTotalTime());
 
 	if (_channel && _channel->_stopTime == 0)
@@ -748,6 +750,19 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 
 	if (endOfVideo())
 		rewindVideo();
+
+	updateHiddenPause();
+}
+
+void DigitalVideoCastMember::updateHiddenPause() {
+	if (!_video || !_video->isVideoLoaded())
+		return;
+
+	// D7+ play QuickTime through the QuickTime Asset Xtra, which deactivates the movie while its sprite is hidden
+	bool hidden = _channel && !_channel->_visible && g_director->getVersion() >= 700 && _videoType == kDVQuickTime;
+	if (hidden != _video->isPaused())
+		_video->pauseVideo(hidden);
+	g_system->getMixer()->pauseHandle(_reverseHandle, hidden);
 }
 
 bool DigitalVideoCastMember::loadReverseAudio() {
@@ -804,6 +819,7 @@ void DigitalVideoCastMember::startReverseAudio(uint time, double rate) {
 	mixer->playStream(Audio::Mixer::kPlainSoundType, &_reverseHandle, stream);
 	mixer->setChannelRate(_reverseHandle, (uint)(_reverseSampleRate * -rate));
 	debugC(2, kDebugImages, "REVERSE AUDIO %s from %d at %g", _filename.c_str(), time, rate);
+	updateHiddenPause();
 }
 
 void DigitalVideoCastMember::stopReverseAudio() {
