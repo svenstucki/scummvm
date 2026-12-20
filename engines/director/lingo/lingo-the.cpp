@@ -183,6 +183,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheStageTop,			"stageTop",			false, 200, true },	// D2 f
 	{ kTheStillDown,		"stillDown",		false, 200, true },	// D2 f
 	{ kTheSwitchColorDepth,	"switchColorDepth",	false, 200, false },// D2 p
+	{ kTheSystemDate,		"systemDate",		false, 700, true },	//						D7 f
 	{ kTheTicks,			"ticks",			false, 200, true },	// D2 f
 	{ kTheTime,				"time",				false, 300, true },	// 		D3 f
 	{ kTheTimeoutKeyDown,	"timeoutKeyDown",	false, 200, false },// D2 p
@@ -1164,6 +1165,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheSwitchColorDepth:
 		getTheEntitySTUB(kTheSwitchColorDepth);
+		break;
+	case kTheSystemDate:
+		d = getTheSystemDate();
 		break;
 	case kTheTicks:
 		d = (int)_vm->getMacTicks();
@@ -2873,7 +2877,7 @@ static const char *wday[] = {
 	"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 };
 
-Datum Lingo::getTheDate(int field) {
+static TimeDate getCurrentDate() {
 	TimeDate t;
 	g_system->getTimeAndDate(t);
 
@@ -2884,6 +2888,29 @@ Datum Lingo::getTheDate(int field) {
 		t.tm_wday = g_director->_forceDate.tm_wday;
 		t.tm_mday = g_director->_forceDate.tm_mday;
 	}
+
+	return t;
+}
+
+Datum Lingo::getTheSystemDate() {
+	// There is no date datum type, a property list offers the same fields
+	TimeDate t = getCurrentDate();
+
+	Datum d;
+	d.type = PARRAY;
+	d.u.parr = new PArray;
+
+	Datum year("year"), month("month"), day("day");
+	year.type = month.type = day.type = SYMBOL;
+	d.u.parr->arr.push_back(PCell(year, t.tm_year + 1900));
+	d.u.parr->arr.push_back(PCell(month, t.tm_mon + 1));
+	d.u.parr->arr.push_back(PCell(day, t.tm_mday));
+
+	return d;
+}
+
+Datum Lingo::getTheDate(int field) {
+	TimeDate t = getCurrentDate();
 
 	Common::String s;
 
