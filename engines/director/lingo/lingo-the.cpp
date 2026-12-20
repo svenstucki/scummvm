@@ -1918,7 +1918,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 				channel->setDirty();
 			}
 
-			if (d.asInt() == 0)
+			if (blend == 0)
 				sprite->_thickness &= ~kTHasBlend;
 			else
 				sprite->_thickness |= kTHasBlend;
