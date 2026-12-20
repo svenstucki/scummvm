@@ -170,7 +170,7 @@ QuickTimeAudioDecoder::QuickTimeAudioTrack::QuickTimeAudioTrack(QuickTimeAudioDe
 
 	AudioSampleDesc *entry = (AudioSampleDesc *)_parentTrack->sampleDescs[0];
 
-	if (entry->getCodecTag() == MKTAG('r', 'a', 'w', ' ') || entry->getCodecTag() == MKTAG('t', 'w', 'o', 's'))
+	if (entry->getCodecTag() == MKTAG('r', 'a', 'w', ' ') || entry->getCodecTag() == MKTAG('t', 'w', 'o', 's') || entry->getCodecTag() == MKTAG('s', 'o', 'w', 't'))
 		_parentTrack->sampleSize = (entry->_bitsPerSample / 8) * entry->_channels;
 
 	// Initialize our edit parser too
@@ -567,7 +567,7 @@ QuickTimeAudioDecoder::AudioSampleDesc::~AudioSampleDesc() {
 
 bool QuickTimeAudioDecoder::AudioSampleDesc::isAudioCodecSupported() const {
 	// Check if the codec is a supported codec
-	if (_codecTag == MKTAG('t', 'w', 'o', 's') || _codecTag == MKTAG('r', 'a', 'w', ' ') || _codecTag == MKTAG('i', 'm', 'a', '4'))
+	if (_codecTag == MKTAG('t', 'w', 'o', 's') || _codecTag == MKTAG('s', 'o', 'w', 't') || _codecTag == MKTAG('r', 'a', 'w', ' ') || _codecTag == MKTAG('i', 'm', 'a', '4'))
 		return true;
 
 #ifdef USE_QDM2
@@ -606,7 +606,7 @@ AudioStream *QuickTimeAudioDecoder::AudioSampleDesc::createAudioStream(Common::S
 		AudioStream *audioStream = _codec->decodeFrame(*stream);
 		delete stream;
 		return audioStream;
-	} else if (_codecTag == MKTAG('t', 'w', 'o', 's') || _codecTag == MKTAG('r', 'a', 'w', ' ')) {
+	} else if (_codecTag == MKTAG('t', 'w', 'o', 's') || _codecTag == MKTAG('s', 'o', 'w', 't') || _codecTag == MKTAG('r', 'a', 'w', ' ')) {
 		// Fortunately, most of the audio used in Myst videos is raw...
 		uint16 flags = 0;
 		if (_codecTag == MKTAG('r', 'a', 'w', ' '))
@@ -615,6 +615,8 @@ AudioStream *QuickTimeAudioDecoder::AudioSampleDesc::createAudioStream(Common::S
 			flags |= FLAG_STEREO;
 		if (_bitsPerSample == 16)
 			flags |= FLAG_16BITS;
+		if (_codecTag == MKTAG('s', 'o', 'w', 't'))
+			flags |= FLAG_LITTLE_ENDIAN;
 		return makeRawStream(stream, _sampleRate, flags);
 	} else if (_codecTag == MKTAG('i', 'm', 'a', '4')) {
 		// Riven uses this codec (as do some Myst ME videos)
