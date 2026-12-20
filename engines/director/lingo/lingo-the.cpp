@@ -2107,12 +2107,13 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		break;
 	case kTheMovieRate:
-		channel->_movieRate = d.asFloat();
 		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
 			((DigitalVideoCastMember *)sprite->_cast)->setChannel(channel);
-			((DigitalVideoCastMember *)sprite->_cast)->setMovieRate(channel->_movieRate);
-		} else
+			((DigitalVideoCastMember *)sprite->_cast)->setMovieRate(d.asFloat());
+		} else {
+			channel->_movieRate = d.asFloat();
 			warning("Setting movieTime for non-digital video");
+		}
 		break;
 	case kTheMovieTime:
 		channel->_movieTime = d.asInt();

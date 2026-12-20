@@ -20,6 +20,8 @@
  */
 
 #include "audio/decoders/aiff.h"
+#include "audio/decoders/quicktime.h"
+#include "audio/decoders/raw.h"
 #include "common/platform.h"
 #include "common/stream.h"
 #include "common/macresman.h"
@@ -88,6 +90,10 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId)
 	_channel = nullptr;
 
 	_getFirstFrame = false;
+	_reverseStartTime = 0;
+	_reverseStartMillis = 0;
+	_reverseSampleRate = 0;
+	_reverseStereo = false;
 
 	_vflags = 0;
 	_frameRate = 0;
@@ -123,6 +129,10 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Common
 	_channel = nullptr;
 
 	_getFirstFrame = false;
+	_reverseStartTime = 0;
+	_reverseStartMillis = 0;
+	_reverseSampleRate = 0;
+	_reverseStereo = false;
 
 	_initialRect = Movie::readRect(stream);
 	_vflags = stream.readUint32();
@@ -205,6 +215,8 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 }
 
 DigitalVideoCastMember::~DigitalVideoCastMember() {
+	stopReverseAudio();
+
 	if (_lastFrame) {
 		_lastFrame->free();
 		delete _lastFrame;
@@ -282,6 +294,9 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 		warning("DigitalVideoCastMember::loadVideo(): unable to resolve path %s", path.c_str());
 		return false;
 	}
+	stopReverseAudio();
+	_location = location;
+	_reverseSamples.clear();
 
 	Common::SeekableReadStream *copiedStream = Common::MacResManager::openFileOrDataFork(location);
 	if (!copiedStream) {
@@ -450,6 +465,7 @@ void DigitalVideoCastMember::stopVideo() {
 	}
 
 	_video->stop();
+	stopReverseAudio();
 
 	if (_channel) {
 		_channel->_movieRate = 0.0;
@@ -474,6 +490,8 @@ bool DigitalVideoCastMember::endOfVideo() {
 	// No decoder or channel means nothing is playing; avoid a null deref.
 	if (!_video || !_channel)
 		return false;
+	if (_channel->_movieRate < 0.0)
+		return getMovieCurrentTime() == 0;
 	// A stopTime of 0 means it was never initialised (e.g. the video was
 	// started via Lingo's movieRate rather than via startVideo()), so only
 	// honour the decoder's own end-of-stream in that case.
@@ -574,6 +592,10 @@ uint DigitalVideoCastMember::getTimeScale() {
 uint DigitalVideoCastMember::getMovieCurrentTime() {
 	if (!_video)
 		return 0;
+	if (_channel && _channel->_movieRate < 0.0) {
+		double elapsed = (g_system->getMillis() - _reverseStartMillis) * -_channel->_movieRate * getTimeScale() / 1000.0;
+		return elapsed >= _reverseStartTime ? 0 : _reverseStartTime - (uint)elapsed;
+	}
 	// Round up to ticks. getTime() is unsigned, so "1 + (ms * scale - 1) / 1000"
 	// would underflow to the end of the movie when the time is 0.
 	int ticks = (_video->getTime() * getTimeScale() + 999) / 1000;
@@ -585,6 +607,8 @@ uint DigitalVideoCastMember::getMovieCurrentTime() {
 uint DigitalVideoCastMember::getMovieCurrentTimeMillis() {
 	if (!_video)
 		return 0;
+	if (_channel && _channel->_movieRate < 0.0)
+		return getMovieCurrentTime() * 1000 / getTimeScale();
 	int ticks = _video->getTime();
 	int stamp = MIN<int>(ticks, getMovieTotalTime());
 
@@ -664,6 +688,11 @@ void DigitalVideoCastMember::setMovieTime(int units) {
 	Audio::Timestamp dur = _video->getDuration();
 	_video->seek(Audio::Timestamp(units * 1000 / getTimeScale(), dur.framerate()));
 
+	_reverseStartTime = units;
+	_reverseStartMillis = g_system->getMillis();
+	if (_channel->_movieRate < 0.0)
+		startReverseAudio(units, _channel->_movieRate);
+
 	if (_channel->_movieRate == 0.0) {
 		_getFirstFrame = true;
 	}
@@ -676,18 +705,32 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 		return;
 
 	if (!_video || !_video->isVideoLoaded()) {
-		if (!loadVideoFromCast())
+		if (!loadVideoFromCast()) {
+			_channel->_movieRate = rate;
 			return;
+		}
 	}
+
+	uint current = getMovieCurrentTime();
+	bool wasReversed = _channel->_movieRate < 0.0;
 
 	_channel->_movieRate = rate;
 
 	if (_channel->_stopTime == 0)
 		_channel->_stopTime = getMovieTotalTime();
 
-	if (rate < 0.0)
-		warning("STUB: DigitalVideoCastMember::setMovieRate(%g)", rate);
-	else {
+	stopReverseAudio();
+
+	if (rate < 0.0) {
+		// Playing backwards runs the clock and the sound, without picture
+		if (_video->isPlaying())
+			_video->stop();
+		_reverseStartTime = current;
+		_reverseStartMillis = g_system->getMillis();
+		startReverseAudio(current, rate);
+	} else {
+		if (wasReversed)
+			_video->seek(Audio::Timestamp(current * 1000 / getTimeScale(), _video->getDuration().framerate()));
 		if (_getFirstFrame && rate != 0.0) {
 			// playback got started before we rendered the first
 			// frame in pause mode, keep going
@@ -705,6 +748,66 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 
 	if (endOfVideo())
 		rewindVideo();
+}
+
+bool DigitalVideoCastMember::loadReverseAudio() {
+	if (!_reverseSamples.empty())
+		return true;
+
+	Audio::SeekableAudioStream *stream = Audio::makeQuickTimeStream(_location);
+	if (!stream)
+		return false;
+
+	_reverseSampleRate = stream->getRate();
+	_reverseStereo = stream->isStereo();
+
+	int16 buf[4096];
+	int count;
+	while ((count = stream->readBuffer(buf, ARRAYSIZE(buf))) > 0)
+		for (int i = 0; i < count; i++)
+			_reverseSamples.push_back(buf[i]);
+	delete stream;
+
+	// Reverse the frames, keeping the channel order within a frame
+	uint channels = _reverseStereo ? 2 : 1;
+	uint frames = _reverseSamples.size() / channels;
+	for (uint i = 0; i < frames / 2; i++)
+		for (uint c = 0; c < channels; c++)
+			SWAP(_reverseSamples[i * channels + c], _reverseSamples[(frames - 1 - i) * channels + c]);
+
+	return !_reverseSamples.empty();
+}
+
+void DigitalVideoCastMember::startReverseAudio(uint time, double rate) {
+	stopReverseAudio();
+
+	if (_videoType != kDVQuickTime || !loadReverseAudio())
+		return;
+
+	uint channels = _reverseStereo ? 2 : 1;
+	uint frames = _reverseSamples.size() / channels;
+	uint start = MIN<uint>((uint64)time * _reverseSampleRate / getTimeScale(), frames);
+	if (!start)
+		return;
+
+	// The copy is reversed, so playing the last start frames runs from time back to 0
+	byte flags = Audio::FLAG_16BITS;
+	if (_reverseStereo)
+		flags |= Audio::FLAG_STEREO;
+#ifdef SCUMM_LITTLE_ENDIAN
+	flags |= Audio::FLAG_LITTLE_ENDIAN;
+#endif
+	Audio::AudioStream *stream = Audio::makeRawStream((const byte *)&_reverseSamples[(frames - start) * channels],
+		start * channels * 2, _reverseSampleRate, flags, DisposeAfterUse::NO);
+
+	Audio::Mixer *mixer = g_system->getMixer();
+	mixer->playStream(Audio::Mixer::kPlainSoundType, &_reverseHandle, stream);
+	mixer->setChannelRate(_reverseHandle, (uint)(_reverseSampleRate * -rate));
+	debugC(2, kDebugImages, "REVERSE AUDIO %s from %d at %g", _filename.c_str(), time, rate);
+}
+
+void DigitalVideoCastMember::stopReverseAudio() {
+	g_system->getMixer()->stopHandle(_reverseHandle);
 }
 
 void DigitalVideoCastMember::setFrameRate(int rate) {

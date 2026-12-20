@@ -22,6 +22,8 @@
 #ifndef DIRECTOR_CASTMEMBER_DIGITALVIDEO_H
 #define DIRECTOR_CASTMEMBER_DIGITALVIDEO_H
 
+#include "audio/mixer.h"
+
 #include "director/castmember/castmember.h"
 
 namespace Video {
@@ -72,6 +74,9 @@ public:
 	void setStopTime(int stamp);
 	void setMovieTime(int units);
 	void setMovieRate(double rate);
+	void startReverseAudio(uint time, double rate);
+	void stopReverseAudio();
+	bool loadReverseAudio();
 	void setFrameRate(int rate);
 	bool getTrackEnabled(int track);
 	void setTrackEnabled(int track, bool value);
@@ -114,6 +119,16 @@ public:
 
 	uint16 _frameRate;
 	bool _getFirstFrame;
+
+	// Reverse playback runs the clock from this time and system time on
+	uint _reverseStartTime;
+	uint32 _reverseStartMillis;
+	// and plays the sound from a reversed copy
+	Common::Path _location;
+	Common::Array<int16> _reverseSamples;
+	uint _reverseSampleRate;
+	bool _reverseStereo;
+	Audio::SoundHandle _reverseHandle;
 
 	Video::VideoDecoder *_video;
 	Graphics::Surface *_lastFrame;
