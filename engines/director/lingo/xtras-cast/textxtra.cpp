@@ -29,6 +29,7 @@
 #include "director/cast.h"
 #include "director/movie.h"
 #include "director/castmember/xtra.h"
+#include "director/lingo/lingo-image.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/window.h"
@@ -268,6 +269,32 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 		_children = source._children;
 }
 
+TextXtraCastMember::~TextXtraCastMember() {
+	clearImage();
+}
+
+void TextXtraCastMember::clearImage() {
+	if (_image) {
+		_image->free();
+		delete _image;
+		_image = nullptr;
+	}
+}
+
+const Graphics::Surface *TextXtraCastMember::getImage() {
+	load();
+	if (!_image) {
+		Common::Rect bbox(_initialRect.width(), _initialRect.height());
+		Graphics::MacWidget *widget = createWidget(bbox, nullptr, kCastMemberSprite);
+		if (!widget)
+			return nullptr;
+		_image = new Graphics::Surface();
+		_image->copyFrom(widget->getSurface()->rawSurface());
+		delete widget;
+	}
+	return _image;
+}
+
 void TextXtraCastMember::load() {
 	if (_loaded)
 		return;
@@ -354,6 +381,7 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 
 bool TextXtraCastMember::hasField(int field) {
 	switch (field) {
+	case kTheImage:
 	case kTheText:
 		return true;
 	default:
@@ -370,6 +398,9 @@ Datum TextXtraCastMember::getField(int field) {
 	case kTheType:
 		d = Common::String("text");
 		d.type = SYMBOL;
+		break;
+	case kTheImage:
+		d = Datum(new ImageObject(CastMemberID(_castId, _cast->_castLibID)));
 		break;
 	case kTheText:
 		load();
@@ -391,6 +422,7 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		_text = Common::U32String(d.asString(), Common::kUtf8);
 		_ftext = _format + _text;
 		_loaded = true;
+		clearImage();
 		setModified(true);
 		return;
 	default:

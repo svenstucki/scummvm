@@ -407,6 +407,7 @@ const TheEntityField fields[] = {
 
 	{ kTheWindow,	"drawRect",		kTheDrawRect,	400 },//				D4 p
 	{ kTheWindow,	"fileName",		kTheFileName,	400 },//				D4 p
+	{ kTheWindow,	"image",		kTheImage,		800 },//								D8 p
 	{ kTheWindow,	"modal",		kTheModal,		400 },//				D4 p
 	{ kTheWindow,	"picture",		kThePicture,	400 },//				D4 p
 	{ kTheWindow,	"rect",			kTheRect,		400 },//				D4 p

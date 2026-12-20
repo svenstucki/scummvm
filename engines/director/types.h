@@ -110,7 +110,8 @@ enum ObjectType {
 	kXtraObj = 1 << 3,
 	kAllObj = kFactoryObj | kXObj | kScriptObj | kXtraObj,
 	kWindowObj = 1 << 4,
-	kCastMemberObj = 1 << 5
+	kCastMemberObj = 1 << 5,
+	kImageObj = 1 << 6
 };
 
 enum ShapeType {
@@ -192,7 +193,9 @@ enum InkType {
 	kInkTypeBackgndTrans,
 	kInkTypeLight,
 	kInkTypeSub,
-	kInkTypeDark
+	kInkTypeDark,
+	kInkTypeLighten,
+	kInkTypeDarken
 };
 
 // ID matches up to the fake cast member ID used by EventScript

@@ -69,6 +69,7 @@ class TextXtraCastMember : public CastMember {
 public:
 	TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source);
 	TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMember &source);
+	~TextXtraCastMember() override;
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new TextXtraCastMember(cast, castId, *this)); }
 
@@ -82,13 +83,18 @@ public:
 
 	Common::String formatInfo() override;
 
+	const Graphics::Surface *getImage();
+
 	Common::U32String _text;
 
 private:
 	void applyStyles(const Common::String &text, const TextXtra::XMEDInfo &info);
 
+	void clearImage();
+
 	Common::U32String _ftext;	// Text with formatting codes
 	Common::U32String _format;	// Formatting code of the first run
+	Graphics::Surface *_image = nullptr;	// Rendered text, for "the image"
 	byte _bgR = 0xff, _bgG = 0xff, _bgB = 0xff;
 };
 

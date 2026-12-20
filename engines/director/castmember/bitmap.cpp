@@ -41,6 +41,7 @@
 #include "director/types.h"
 #include "director/window.h"
 #include "director/castmember/bitmap.h"
+#include "director/lingo/lingo-image.h"
 #include "director/lingo/lingo-the.h"
 
 namespace Director {
@@ -974,6 +975,28 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 	imageChanged();
 }
 
+void BitmapCastMember::getImagePalette(const byte *&palette, int &count) const {
+	if (_external) {
+		palette = _picture->_palette;
+		count = _picture->getPaletteCount();
+		return;
+	}
+
+	if (_bitsPerPixel == 2) {
+		const PaletteV4 &pal = g_director->getLoaded4Palette();
+		palette = pal.palette;
+		count = pal.length;
+		return;
+	}
+
+	const Common::HashMap<CastMemberID, PaletteV4> &pals = _bitsPerPixel == 4 ? g_director->getLoaded16Palettes() : g_director->getLoadedPalettes();
+	// 1-bit images are stored as 0x00 for white and 0xff for black
+	CastMemberID id = _bitsPerPixel != 1 && pals.contains(_clut) ? _clut : CastMemberID(kClutSystemMac, -1);
+	const PaletteV4 &pal = pals.getVal(id);
+	palette = pal.palette;
+	count = pal.length;
+}
+
 void BitmapCastMember::imageChanged() {
 	// Drop everything derived from the old pixels
 	if (_ditheredImg) {
@@ -1137,12 +1160,7 @@ Datum BitmapCastMember::getField(int field) {
 		}
 		break;
 	case kTheImage:
-		d.type = PICTUREREF;
-		d.u.picture = getPicture();
-		if (_alpha) {
-			d.u.picture->_alpha = new Graphics::Surface();
-			d.u.picture->_alpha->copyFrom(*_alpha);
-		}
+		d = Datum(new ImageObject(CastMemberID(_castId, _cast->_castLibID)));
 		break;
 	case kThePicture:
 		d.type = PICTUREREF;
@@ -1231,20 +1249,40 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 		return;
 	case kTheImage:
 	case kThePicture:
-		if (d.type == PICTUREREF && d.u.picture != nullptr) {
-			setPicture(*d.u.picture);
-			if (field == kTheImage) {
+		if ((field == kTheImage && d.type == OBJECT && d.u.obj->getObjType() == kImageObj) ||
+				(d.type == PICTUREREF && d.u.picture != nullptr)) {
+			if (d.type == OBJECT) {
+				ImageView image;
+				if (!((ImageObject *)d.u.obj)->getView(image)) {
+					warning("BitmapCastMember::setField(): Image has no pixels");
+					return;
+				}
+
+				PictureReference picture;
+				picture._picture = new Picture(*image.surface, image.palette, image.paletteCount);
+				if (image.alpha) {
+					picture._alpha = new Graphics::Surface();
+					picture._alpha->copyFrom(*image.alpha);
+				}
+				setPicture(picture);
+
+				_bitsPerPixel = image.depth;
+				_pitch = (_picture->_surface.w * _bitsPerPixel + 15) / 16 * 2;
+				_clut = image.clut;
+				_external = image.external;
+
 				// The member uses alpha if, and only if, its new image has any
 				_updateFlags &= ~kFlagFollowAlpha;
-				if (d.u.picture->_alpha) {
+				if (picture._alpha) {
 					_updateFlags |= kFlagFollowAlpha;
-					_alpha = new Graphics::Surface();
-					_alpha->copyFrom(*d.u.picture->_alpha);
+					SWAP(_alpha, picture._alpha);
 				}
+			} else {
+				setPicture(*d.u.picture);
+				// This is a random PICT from somewhere,
+				// set the external flag so we remap the palette.
+				_external = true;
 			}
-			// This is a random PICT from somewhere,
-			// set the external flag so we remap the palette.
-			_external = true;
 			// Recenter the registration point on the new image, rounded to nearest.
 			_initialRect = Common::Rect(_picture->_surface.w, _picture->_surface.h);
 			_regX = (_picture->_surface.w + 1) / 2;

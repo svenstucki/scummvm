@@ -63,6 +63,7 @@ public:
 	void setPicture(PictureReference &picture);
 	void setPicture(Image::ImageDecoder &image, bool adjustSize);
 	void crop(const Common::Rect &rect);
+	void getImagePalette(const byte *&palette, int &count) const;
 	void imageChanged();
 
 	Common::Point getRegistrationOffset() override;

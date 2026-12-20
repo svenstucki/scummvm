@@ -30,6 +30,7 @@
 #include "director/window.h"
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-image.h"
 #include "director/lingo/lingo-the.h"
 
 #include "director/lingo/xlibs/a/aiff.h"
@@ -255,11 +256,13 @@ void Lingo::initMethods() {
 		_methods[mtd->name] = sym;
 	}
 	Window::initMethods(windowMethods);
+	ImageObject::initMethods(imageMethods);
 }
 
 void Lingo::cleanupMethods() {
 	_methods.clear();
 	Window::cleanupMethods();
+	ImageObject::cleanupMethods();
 }
 
 #define XLIBDEF(class, flags, version) \
@@ -904,6 +907,7 @@ bool Window::hasField(int field) {
 	switch (field) {
 	case kTheDrawRect:
 	case kTheFileName:
+	case kTheImage:
 	case kTheModal:
 	case kThePicture:
 	case kTheRect:
@@ -951,8 +955,10 @@ Datum Window::getField(int field) {
 			d.u.picture->_picture = new Picture(getSurface()->rawSurface(), _vm->getPalette(), _vm->getPaletteColorCount());
 			return d;
 		}
+	case kTheImage:
+		ensureMovieIsLoaded();
+		return Datum(new ImageObject(this));
 	case kTheSourceRect:
-	// case kTheImage:
 		ensureMovieIsLoaded();  // Remove fallthrough once implemented
 		// fallthrough
 	default:

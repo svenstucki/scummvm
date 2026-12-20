@@ -1901,7 +1901,9 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 			if (stackSize == stackSizeBefore + 1) {
 				if (!allowRetVal) {
 					Datum extra = g_lingo->pop();
-					warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
+					// The drawing methods of images are normally called as commands
+					if (target.type != OBJECT || target.u.obj->getObjType() != kImageObj)
+						warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
 				}
 			} else if (stackSize == stackSizeBefore) {
 				if (allowRetVal)

@@ -32,6 +32,7 @@
 #include "director/score.h"
 #include "director/window.h"
 #include "director/castmember/richtext.h"
+#include "director/lingo/lingo-image.h"
 #include "director/lingo/lingo-the.h"
 
 namespace Director {
@@ -214,6 +215,7 @@ Graphics::MacWidget *RichTextCastMember::createWidget(Common::Rect &bbox, Channe
 
 bool RichTextCastMember::hasField(int field) {
 	switch (field) {
+	case kTheImage:
 	case kTheText:
 	case kThePageHeight:
 	case kTheScrollTop:
@@ -228,6 +230,9 @@ Datum RichTextCastMember::getField(int field) {
 	Datum d;
 
 	switch (field) {
+	case kTheImage:
+		d = Datum(new ImageObject(CastMemberID(_castId, _cast->_castLibID)));
+		break;
 	case kTheText:
 		d = Datum(Common::String(_plainText));
 		break;

@@ -48,6 +48,7 @@
 #include "director/castmember/transition.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-image.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-utils.h"
 
@@ -228,6 +229,7 @@ static const BuiltinProto builtins[] = {
 	// Point
 	{ "point",			LB::b_point,		2, 2, 400, FBLTIN },	//			D4 f
 	// Rect
+	{ "image",			LB::b_image,		3, 5, 800, FBLTIN },	//								D8 f
 	{ "inflate",        LB::b_inflate,      2, 3, 400, FBLTIN },    //			D4 f
 	{ "inside",			LB::b_inside,		2, 2, 400, FBLTIN },	//			D4 f
 	{ "intersect",		LB::b_intersect,	2, 2, 400, FBLTIN },	//			D4 f
@@ -2579,6 +2581,28 @@ void LB::b_ilk(int nargs) {
 		}
 	}
 	g_lingo->push(res);
+}
+
+void LB::b_image(int nargs) {
+	// image(width, height, depth [, alphaDepth] [, palette])
+	if (nargs > 3) {
+		warning("STUB: LB::b_image(): Ignoring alpha depth and palette");
+		g_lingo->dropStack(nargs - 3);
+	}
+	int depth = g_lingo->pop().asInt();
+	int height = g_lingo->pop().asInt();
+	int width = g_lingo->pop().asInt();
+
+	// 24 bits are stored as 32 bits
+	if (depth == 24)
+		depth = 32;
+	if (width < 0 || height < 0 || width > 0x7fff || height > 0x7fff ||
+			(depth != 1 && depth != 2 && depth != 4 && depth != 8 && depth != 16 && depth != 32)) {
+		g_lingo->lingoError("LB::b_image(): Invalid image %dx%d with depth %d", width, height, depth);
+		g_lingo->pushVoid();
+		return;
+	}
+	g_lingo->push(Datum(new ImageObject(width, height, depth)));
 }
 
 void LB::b_integerp(int nargs) {

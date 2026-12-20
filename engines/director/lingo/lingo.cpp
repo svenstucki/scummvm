@@ -1438,6 +1438,8 @@ const char *Datum::type2str(bool ilk) const {
 	case MEDIA:
 		return ilk ? "media" : "MEDIA";
 	case OBJECT:
+		if (ilk && u.obj->getObjType() == kImageObj)
+			return "image";
 		return ilk ? "object" : "OBJECT";
 	case PARRAY:
 		return ilk ? "proplist" : "PARRAY";
