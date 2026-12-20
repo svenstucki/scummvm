@@ -34,6 +34,7 @@
  * Löwenzahn Adventskalender (D8.5) (hashed), Löwenzahn Spielebox (D9)(optgraph.dll is a dummy)
  * TKKG 6 (disabled in start.dir), 7(hashed), 8(hashed), 9 (hashed)
  * Tiger Team 2 (detectionTable TBD)
+ * Tiger-Team 3 (D8) (hashed)
  * Kommissar Kugelblitz - Vermisst am Missisippi (hashed)
  * Janosch Panama - Oh wie schön ist Panama
  *
@@ -197,6 +198,10 @@ void GLU32Xtra::m_GLUCall(int nargs) {
 		}
 		if (gameId == "physicus" && g_director->getLanguage() == Common::EN_ANY) {
 			g_lingo->push(Datum((int)43289555)); //tested
+			return;
+		}
+		if (gameId == "tigerteam3") {
+			g_lingo->push(Datum((int)49352110)); //tested
 			return;
 		}
 		// TODO: Tiger Team 2: 32546872
