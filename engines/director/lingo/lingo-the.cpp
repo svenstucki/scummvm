@@ -2549,6 +2549,16 @@ static AbstractObject *findSpriteBehaviorWithProp(int spriteId, const Common::St
 	return nullptr;
 }
 
+static DigitalVideoCastMember *getSpriteVideo(int spriteId) {
+	Movie *movie = g_director->getCurrentMovie();
+	Score *score = movie ? movie->getScore() : nullptr;
+	Channel *channel = score ? score->getChannelById(spriteId) : nullptr;
+	CastMember *cast = channel ? channel->_sprite->_cast : nullptr;
+	if (!cast || cast->_type != kCastDigitalVideo)
+		return nullptr;
+	return (DigitalVideoCastMember *)cast;
+}
+
 void Lingo::getObjectProp(Datum &obj, Common::String &propName) {
 	Datum d;
 	if (obj.type == OBJECT) {
@@ -2720,8 +2730,14 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName) {
 			d = getTheSprite(obj, _theEntityFields[key]->field);
 		} else if (_vm->getVersion() >= 600) {
 			AbstractObject *behavior = findSpriteBehaviorWithProp(obj.u.i, propName);
-			if (behavior)
+			if (behavior) {
 				d = behavior->getProp(propName);
+			} else if (_vm->getVersion() >= 700) {
+				// Digital video sprites also have the properties of their member
+				DigitalVideoCastMember *video = getSpriteVideo(obj.u.i);
+				if (video && video->hasProp(propName))
+					d = video->getProp(propName);
+			}
 		}
 		g_lingo->push(d);
 		return;
@@ -2861,8 +2877,13 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			setTheSprite(obj, _theEntityFields[key]->field, val);
 		} else if (_vm->getVersion() >= 600) {
 			AbstractObject *behavior = findSpriteBehaviorWithProp(obj.u.i, propName);
-			if (behavior)
+			if (behavior) {
 				behavior->setProp(propName, val);
+			} else if (_vm->getVersion() >= 700) {
+				DigitalVideoCastMember *video = getSpriteVideo(obj.u.i);
+				if (video && video->hasProp(propName))
+					video->setProp(propName, val);
+			}
 		}
 	} else {
 		g_lingo->lingoError("Lingo::setObjectProp: Invalid object: %s", obj.asString(true).c_str());
