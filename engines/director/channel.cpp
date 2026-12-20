@@ -52,6 +52,7 @@ Channel::Channel(Score *sc, Sprite *sp, int priority) {
 	_mask = nullptr;
 
 	_priority = priority;
+	_locZ = priority;
 
 	_movieRate = 0.0;
 	_movieTime = 0;
@@ -88,6 +89,7 @@ Channel& Channel::operator=(const Channel &channel) {
 	_mask = nullptr;
 
 	_priority = channel._priority;
+	_locZ = channel._locZ;
 
 	_movieRate = channel._movieRate;
 	_movieTime = channel._movieTime;

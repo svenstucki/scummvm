@@ -120,6 +120,7 @@ public:
 	uint16 getSpriteIDOfActiveWidget();
 	bool hasAutoTab(uint16 spriteId);
 	void tabToNextField(uint16 spriteId);
+	Common::Array<uint16> getChannelOrder();
 	uint16 getSpriteIDFromPos(Common::Point pos);
 	uint16 getMouseSpriteIDFromPos(Common::Point pos, bool rollOver = false);
 	uint16 getActiveSpriteIDFromPos(Common::Point pos);

@@ -1500,7 +1500,9 @@ void Score::renderCursor(Common::Point pos, bool forceUpdate) {
 	if (!_channels.empty() && _playState != kPlayStopped) {
 		uint spriteId = 0;
 
-		for (int i = _channels.size() - 1; i >= 0; i--) {
+		Common::Array<uint16> order = getChannelOrder();
+		for (int z = order.size() - 1; z >= 0; z--) {
+			uint16 i = order[z];
 			CollisionTest test = _channels[i]->isMouseIn(pos);
 			if (test == kCollisionYes && !_channels[i]->_cursor.isEmpty()) {
 				spriteId = i;
@@ -1729,7 +1731,9 @@ void Score::tabToNextField(uint16 spriteId) {
 }
 
 uint16 Score::getSpriteIDFromPos(Common::Point pos) {
-	for (int i = _channels.size() - 1; i >= 0; i--) {
+	Common::Array<uint16> order = getChannelOrder();
+	for (int z = order.size() - 1; z >= 0; z--) {
+		uint16 i = order[z];
 		CollisionTest test = _channels[i]->isMouseIn(pos);
 		if (test == kCollisionYes)
 			return i;
@@ -1741,7 +1745,9 @@ uint16 Score::getSpriteIDFromPos(Common::Point pos) {
 }
 
 uint16 Score::getMouseSpriteIDFromPos(Common::Point pos, bool rollOver) {
-	for (int i = _channels.size() - 1; i >= 0; i--) {
+	Common::Array<uint16> order = getChannelOrder();
+	for (int z = order.size() - 1; z >= 0; z--) {
+		uint16 i = order[z];
 		CollisionTest test = _channels[i]->isMouseIn(pos);
 		if (test == kCollisionYes && _channels[i]->_sprite->respondsToMouse(rollOver))
 			return i;
@@ -1753,7 +1759,9 @@ uint16 Score::getMouseSpriteIDFromPos(Common::Point pos, bool rollOver) {
 }
 
 uint16 Score::getActiveSpriteIDFromPos(Common::Point pos) {
-	for (int i = _channels.size() - 1; i >= 0; i--) {
+	Common::Array<uint16> order = getChannelOrder();
+	for (int z = order.size() - 1; z >= 0; z--) {
+		uint16 i = order[z];
 		CollisionTest test = _channels[i]->isMouseIn(pos);
 		if (test == kCollisionYes && _channels[i]->_sprite->isActive())
 			return i;
@@ -1771,7 +1779,9 @@ bool Score::checkSpriteRollOver(uint16 spriteId, Common::Point pos) {
 }
 
 uint16 Score::getRollOverSpriteIDFromPos(Common::Point pos) {
-	for (int i = _channels.size() - 1; i >= 0; i--) {
+	Common::Array<uint16> order = getChannelOrder();
+	for (int z = order.size() - 1; z >= 0; z--) {
+		uint16 i = order[z];
 		if (_channels[i]->_visible && _channels[i]->getRollOverBbox().contains(pos))
 			return i;
 	}
@@ -1780,11 +1790,25 @@ uint16 Score::getRollOverSpriteIDFromPos(Common::Point pos) {
 }
 
 
+Common::Array<uint16> Score::getChannelOrder() {
+	// Back to front: by locZ, then by channel number
+	Common::Array<uint16> order;
+	order.reserve(_channels.size());
+	for (uint i = 0; i < _channels.size(); i++) {
+		uint pos = order.size();
+		while (pos > 0 && _channels[order[pos - 1]]->_locZ > _channels[i]->_locZ)
+			pos--;
+		order.insert_at(pos, i);
+	}
+
+	return order;
+}
+
 Common::Array<Channel *> Score::getSpriteIntersections(const Common::Rect &r) {
 	Common::Array<Channel *> intersections;
 	Common::Array<Channel *> appendix;
 
-	for (uint i = 0; i < _channels.size(); i++) {
+	for (uint16 i : getChannelOrder()) {
 		if (!_channels[i]->isEmpty() && !r.findIntersectingRect(_channels[i]->getBbox()).isEmpty()) {
 			// Editable text sprites will (more or less) always be rendered in front of other sprites,
 			// regardless of their order in the channel list.

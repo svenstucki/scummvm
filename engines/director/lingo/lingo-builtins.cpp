@@ -3531,6 +3531,7 @@ void LB::b_puppetSprite(int nargs) {
 			// Returning the sprite to the score also releases auto-puppeted properties
 			if (!val && g_director->getVersion() >= 600) {
 				target->_autoPuppet = kAPNone;
+				sc->getChannelById(spriteId)->_locZ = spriteId;
 				sc->getChannelById(spriteId)->setDirty();
 			}
 		} else {

@@ -118,6 +118,7 @@ public:
 	Graphics::ManagedSurface *_mask;
 
 	int _priority;
+	int _locZ; // D7+, layer of the sprite; the channel number by default
 
 	// Used in digital movie sprites
 	double _movieRate;
