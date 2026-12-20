@@ -356,7 +356,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		}
 		return result;
 
-	case Common::EVENT_KEYDOWN:
+	case Common::EVENT_KEYDOWN: {
 		_vm->_keyCode = _vm->_KeyCodes.contains(event.kbd.keycode) ? _vm->_KeyCodes[event.kbd.keycode] : 0;
 		_vm->_key = event.kbd.ascii;
 		// While most non-letter keys don't affect "the keyPress", there
@@ -394,9 +394,13 @@ bool Movie::processSysEvent(Common::Event &event) {
 		if (_timeOutKeyDown)
 			_lastTimeOut = _lastEventTime;
 
-		result = processInputEvent(kEventKeyDown, sc->getSpriteIDOfActiveWidget());
+		uint16 activeSpriteId = sc->getSpriteIDOfActiveWidget();
+		result = processInputEvent(kEventKeyDown, activeSpriteId);
+		if (result && event.kbd.keycode == Common::KEYCODE_TAB && sc->hasAutoTab(activeSpriteId))
+			sc->tabToNextField(activeSpriteId);
 		g_director->loadSlowdownCooloff();
 		return result;
+	}
 
 	case Common::EVENT_KEYUP:
 		result = processInputEvent(kEventKeyUp, sc->getSpriteIDOfActiveWidget());

@@ -547,6 +547,10 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		break;
 	}
 
+	// In D7, Tab in a field with auto tab only goes to the primary event handler
+	if (event == kEventKeyDown && _vm->getVersion() >= 700 && _vm->_keyCode == 48 && _score->hasAutoTab(targetId))
+		return;
+
 	if (_vm->getVersion() < 400) {
 		// In D2-3, specific objects handle each event, with no passing
 		switch(event) {

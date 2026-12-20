@@ -736,8 +736,7 @@ Datum TextCastMember::getField(int field) {
 		d = getTextStyle();
 		break;
 	case kTheAutoTab:
-		warning("STUB: TextCastMember::getField(): autoTab not implemented");
-		d = 1;
+		d = (_textFlags & kTextFlagAutoTab) ? 1 : 0;
 		break;
 	case kTheBorder:
 		d = _borderSize;
@@ -845,7 +844,10 @@ void TextCastMember::setField(int field, const Datum &d) {
 		setTextStyle(d.asString());
 		return;
 	case kTheAutoTab:
-		warning("STUB: TextCastMember::setField(): autoTab not implemented");
+		if (d.asInt())
+			_textFlags |= kTextFlagAutoTab;
+		else
+			_textFlags &= ~kTextFlagAutoTab;
 		return;
 	case kTheBorder:
 		_borderSize = d.asInt();

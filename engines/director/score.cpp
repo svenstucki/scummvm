@@ -49,6 +49,7 @@
 #include "director/castmember/castmember.h"
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
+#include "director/castmember/text.h"
 #include "director/castmember/transition.h"
 #include "director/debugger/debugtools.h"
 
@@ -1701,6 +1702,30 @@ uint16 Score::getSpriteIDOfActiveWidget() {
 			return i;
 	}
 	return 0;
+}
+
+bool Score::hasAutoTab(uint16 spriteId) {
+	if (!spriteId || spriteId >= _channels.size())
+		return false;
+
+	CastMember *cast = _channels[spriteId]->_sprite->_cast;
+	return cast && cast->_type == kCastText && (((TextCastMember *)cast)->_textFlags & kTextFlagAutoTab);
+}
+
+void Score::tabToNextField(uint16 spriteId) {
+	// The next editable sprite gets the focus, in channel order, whether or not it has auto tab itself
+	for (uint i = 1; i < _channels.size(); i++) {
+		uint16 next = (spriteId + i) % _channels.size();
+		if (next && _channels[next]->_visible && _channels[next]->getEditable()) {
+			Graphics::MacText *field = (Graphics::MacText *)_channels[next]->_widget;
+			_vm->_wm->setActiveWidget(field);
+			if (hasAutoTab(next)) {
+				field->setSelection(0, true);
+				field->setSelection(-1, false);
+			}
+			return;
+		}
+	}
 }
 
 uint16 Score::getSpriteIDFromPos(Common::Point pos) {
