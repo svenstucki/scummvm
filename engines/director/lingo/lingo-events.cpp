@@ -481,11 +481,13 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 
 	// In D6+ there are multiple behavors per sprite, find the sprite.
 	// prepareFrame is broadcast per channel, so for it targetId 0 means
-	// "no sprite" rather than "whatever is under the mouse".
+	// "no sprite" rather than "whatever is under the mouse". For beginSprite
+	// and endSprite it means the script channel.
 	if (g_director->getVersion() >= 600) {
 		if (targetId != 0) {
 			pointedSpriteId = targetId;
-		} else if (event != kEventPrepareFrame && event != kEventEnterFrame && event != kEventExitFrame) {
+		} else if (event != kEventPrepareFrame && event != kEventEnterFrame && event != kEventExitFrame
+				&& event != kEventBeginSprite && event != kEventEndSprite) {
 			pointedSpriteId = _score->getMouseSpriteIDFromPos(pos);
 		}
 	}
@@ -648,6 +650,9 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 						// These events do not go any further than the sprite behaviors
 						break;
 					}
+				} else if (event == kEventBeginSprite || event == kEventEndSprite) {
+					queue.push(LingoEvent(event, eventId, kFrameHandler, false, pos));
+					break;
 				} else {
 					// We have no sprite under the mouse, no SpriteHandler to queue.
 				}
@@ -970,6 +975,11 @@ void Score::killScriptInstances(int frameNum) {
 	if (frameNum < _currentFrame->_mainChannels.scriptSpriteInfo.startFrame ||
 	    frameNum > _currentFrame->_mainChannels.scriptSpriteInfo.endFrame) {
 		if (_scriptChannelScriptInstance.type == OBJECT) {
+			bool prevDis = _disableGoPlayUpdateStage;
+			_disableGoPlayUpdateStage = true;
+			_movie->processEvent(kEventEndSprite, 0);
+			_disableGoPlayUpdateStage = prevDis;
+
 			_scriptChannelScriptInstance = Datum();
 			debugC(1, kDebugLingoExec, "Score::killScriptInstances(): Killed script instances for script channel. frame %d [%d-%d]",
 				frameNum,
@@ -1085,6 +1095,11 @@ void Score::createScriptInstances(int frameNum) {
 					_currentFrame->_mainChannels.scriptSpriteInfo.startFrame,
 					_currentFrame->_mainChannels.scriptSpriteInfo.endFrame);
 				_scriptChannelScriptInstance = createScriptInstance(&_currentFrame->_mainChannels.behaviors[0]);
+
+				bool prevDis = _disableGoPlayUpdateStage;
+				_disableGoPlayUpdateStage = true;
+				_movie->processEvent(kEventBeginSprite, 0);
+				_disableGoPlayUpdateStage = prevDis;
 			}
 		}
 	}
