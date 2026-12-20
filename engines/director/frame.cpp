@@ -1568,6 +1568,13 @@ void writeSpriteDataD6(Common::SeekableWriteStream *writeStream, Sprite &sprite)
  *
  **************************/
 
+// D8 stores cast library numbers from 0x4000 on as 0x4000 + number
+int Frame::resolveCastLibD7(int castLib) {
+	if (_score->_version >= kFileVer800 && castLib >= 0x4000)
+		return castLib - 0x4000;
+	return castLib;
+}
+
 void Frame::readChannelD7(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size) {
 	// 48 bytes header
 	if (offset < kMainChannelSizeD7) {
@@ -1605,7 +1612,7 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 		switch (stream.pos() - initPos + offset) {
 		// Script
 		case 0+0:
-			_mainChannels.actionId.castLib = stream.readUint16();
+			_mainChannels.actionId.castLib = resolveCastLibD7(stream.readUint16());
 			break;
 		case 0+2:
 			_mainChannels.actionId.member = stream.readUint16();
@@ -1655,7 +1662,7 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Transition
 		case 96+0:
-			_mainChannels.trans.castLib = stream.readUint16();
+			_mainChannels.trans.castLib = resolveCastLibD7(stream.readUint16());
 			break;
 		case 96+2:
 			_mainChannels.trans.member = stream.readUint16();
@@ -1679,7 +1686,7 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Sound2
 		case 144+0:
-			_mainChannels.sound2.castLib = stream.readUint16();
+			_mainChannels.sound2.castLib = resolveCastLibD7(stream.readUint16());
 			break;
 		case 144+2:
 			_mainChannels.sound2.member = stream.readUint16();
@@ -1703,7 +1710,7 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Sound1
 		case 192+0:
-			_mainChannels.sound1.castLib = stream.readUint16();
+			_mainChannels.sound1.castLib = resolveCastLibD7(stream.readUint16());
 			break;
 		case 192+2:
 			_mainChannels.sound1.member = stream.readUint16();
@@ -1727,7 +1734,7 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Palette
 		case 240+0:
-			_mainChannels.palette.paletteId.castLib = stream.readSint16();
+			_mainChannels.palette.paletteId.castLib = resolveCastLibD7(stream.readSint16());
 			break;
 		case 240+2:
 			_mainChannels.palette.paletteId.member = stream.readSint16();
@@ -1875,6 +1882,8 @@ void Frame::readSpriteD7(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 		// This means that the relevant `case` label reads too many bytes and must be split
 		error("Frame::readSpriteD7(): Read %" PRId64 " extra bytes", stream.pos() - finishPosition);
 	}
+
+	sprite._castId.castLib = resolveCastLibD7(sprite._castId.castLib);
 
 	// Sometimes removed sprites leave garbage in the channel
 	// We set it to zero, so then could skip

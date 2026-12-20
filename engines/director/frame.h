@@ -221,6 +221,7 @@ private:
 	void readChannelD7(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size);
 	void readSpriteD7(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size);
 	void readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size);
+	int resolveCastLibD7(int castLib);
 
 	void writeMainChannelsD7(Common::SeekableWriteStream *writeStream);
 
