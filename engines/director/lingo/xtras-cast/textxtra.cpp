@@ -259,6 +259,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_boundingRect = source._boundingRect;
 	_text = source._text;
 	_ftext = source._ftext;
+	_format = source._format;
 	_bgR = source._bgR;
 	_bgG = source._bgG;
 	_bgB = source._bgB;
@@ -314,6 +315,7 @@ void TextXtraCastMember::applyStyles(const Common::String &text, const TextXtra:
 		mapCast = _cast->getMovie()->getCast();
 
 	_ftext.clear();
+	_format.clear();
 	uint32 pos = 0;
 	for (auto &run : info.runs) {
 		if (run.offset < pos || run.offset >= text.size() || run.style >= info.styles.size())
@@ -328,8 +330,11 @@ void TextXtraCastMember::applyStyles(const Common::String &text, const TextXtra:
 			fontName = mapCast->_fontXPlatformMap[fontName]->toFont;
 
 		uint16 fontId = g_director->_wm->_fontMan->registerFontName(fontName);
-		_ftext += Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", fontId, style.bold ? Graphics::kMacFontBold : 0,
+		Common::U32String format = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", fontId, style.bold ? Graphics::kMacFontBold : 0,
 			style.fontSize, style.r, style.g, style.b);
+		if (_format.empty())
+			_format = format;
+		_ftext += format;
 	}
 	_ftext += Common::U32String(text.substr(pos), encoding);
 }
@@ -381,7 +386,10 @@ Datum TextXtraCastMember::getField(int field) {
 void TextXtraCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheText:
-		_text = _ftext = Common::U32String(d.asString(), Common::kUtf8);
+		// The new text gets the formatting of the first character
+		load();
+		_text = Common::U32String(d.asString(), Common::kUtf8);
+		_ftext = _format + _text;
 		_loaded = true;
 		setModified(true);
 		return;

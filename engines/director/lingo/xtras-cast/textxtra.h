@@ -88,6 +88,7 @@ private:
 	void applyStyles(const Common::String &text, const TextXtra::XMEDInfo &info);
 
 	Common::U32String _ftext;	// Text with formatting codes
+	Common::U32String _format;	// Formatting code of the first run
 	byte _bgR = 0xff, _bgG = 0xff, _bgB = 0xff;
 };
 
