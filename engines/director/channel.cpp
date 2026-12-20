@@ -505,6 +505,14 @@ void Channel::setCast(CastMemberID memberID) {
 
 	bool hasChanged = _sprite->_castId != memberID;
 
+	// Like setClean, stop the old video so it doesn't keep playing unseen
+	if (hasChanged && _sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
+		DigitalVideoCastMember *dv = (DigitalVideoCastMember *)_sprite->_cast;
+		dv->stopVideo();
+		dv->seekMovie(0);
+		dv->setChannel(nullptr);
+	}
+
 	// Setting the member of an empty channel gives it a black foreground
 	if (!_sprite->_castId.member && _sprite->_spriteType == kInactiveSprite &&
 			_sprite->_foreColor == g_director->getColorWhite() && _sprite->_backColor == g_director->getColorWhite() &&
