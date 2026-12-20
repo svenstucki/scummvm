@@ -534,7 +534,13 @@ byte Sprite::getFlip() const {
 	if (g_director->getVersion() < 700 || !_cast || _cast->_type != kCastBitmap)
 		return 0;
 
-	return _thickness & kTFlip;
+	byte flip = _thickness & kTFlip;
+
+	// Only half turns are drawn, as both flips
+	if (_angleRot % 36000 == 18000 || _angleRot % 36000 == -18000)
+		flip ^= kTFlipH | kTFlipV;
+
+	return flip;
 }
 
 void flipRect(Common::Rect &rect, byte flip) {

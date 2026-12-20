@@ -325,6 +325,7 @@ enum TheFieldType {
 	kTheWordWrap,
 	kTheScrollTop,
 	kTheLocZ,				// Not in order, as some fields share a switch with TheEntityType
+	kTheRotation,
 	kTheMaxTheFieldType		// This must be always last
 };
 

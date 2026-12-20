@@ -239,6 +239,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"puppet",		kThePuppet,		200 },// D2 p
 	{ kTheSprite,	"rect",			kTheRect,		400 },//				D4 p ???
 	{ kTheSprite,	"right",		kTheRight,		200 },// D2 p
+	{ kTheSprite,	"rotation",		kTheRotation,	700 },//							D7 p
 	{ kTheSprite,	"scoreColor",	kTheScoreColor,	400 },//				D4 p
 	{ kTheSprite,	"scriptInstanceList",kTheScriptInstanceList,600 },//			D6 p
 	{ kTheSprite,	"scriptNum",	kTheScriptNum,	400 },//				D4 p
@@ -1715,6 +1716,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheFlipV: // D7
 		d = (sprite->_thickness & kTFlipV) ? 1 : 0;
 		break;
+	case kTheRotation: // D7
+		d = sprite->_angleRot / 100.0;
+		break;
 	case kTheForeColor:
 		// TODO: Provide proper reverse transform for non-indexed color
 		d = (int)g_director->transformColor(sprite->_foreColor);
@@ -2016,6 +2020,10 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		channel->setDirty();
 
 		sprite->setAutoPuppet(kAPThickness, true);
+		break;
+	case kTheRotation: // D7, stored in hundredths of a degree
+		sprite->_angleRot = (int32)(d.asFloat() * 100.0);
+		channel->setDirty();
 		break;
 	case kTheForeColor:
 		{
