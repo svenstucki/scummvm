@@ -415,7 +415,14 @@ Common::Error DirectorEngine::run() {
 			}
 		}
 
-		g_director->delayMillis(10);
+		// Don't sleep past the time the next frame is due
+		uint32 delay = 10;
+		if (_stage->getCurrentMovie()) {
+			int32 remaining = _stage->getCurrentMovie()->getScore()->_nextFrameTime - _system->getMillis();
+			if (remaining > 0)
+				delay = MIN<uint32>(delay, remaining);
+		}
+		g_director->delayMillis(delay);
 #ifdef USE_IMGUI
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
 		if (debugChannelSet(-1, kDebugImGui) != drawImGui) {
