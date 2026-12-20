@@ -1040,6 +1040,7 @@ CollisionTest BitmapCastMember::isWithin(const Common::Rect &bbox, const Common:
 bool BitmapCastMember::hasField(int field) {
 	switch (field) {
 	case kTheDepth:
+	case kTheImage:
 	case kTheRegPoint:
 	case kThePalette:
 	case kThePaletteRef:
@@ -1123,6 +1124,14 @@ Datum BitmapCastMember::getField(int field) {
 			default:
 				break;
 			}
+		}
+		break;
+	case kTheImage:
+		d.type = PICTUREREF;
+		d.u.picture = getPicture();
+		if (_alpha) {
+			d.u.picture->_alpha = new Graphics::Surface();
+			d.u.picture->_alpha->copyFrom(*_alpha);
 		}
 		break;
 	case kThePicture:
@@ -1210,9 +1219,19 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 			}
 		}
 		return;
+	case kTheImage:
 	case kThePicture:
 		if (d.type == PICTUREREF && d.u.picture != nullptr) {
 			setPicture(*d.u.picture);
+			if (field == kTheImage) {
+				// The member uses alpha if, and only if, its new image has any
+				_updateFlags &= ~kFlagFollowAlpha;
+				if (d.u.picture->_alpha) {
+					_updateFlags |= kFlagFollowAlpha;
+					_alpha = new Graphics::Surface();
+					_alpha->copyFrom(*d.u.picture->_alpha);
+				}
+			}
 			// This is a random PICT from somewhere,
 			// set the external flag so we remap the palette.
 			_external = true;
@@ -1235,7 +1254,7 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 				}
 			}
 		} else {
-			warning("BitmapCastMember::setField(): Wrong Datum type %d for kThePicture (or nullptr)", d.type);
+			warning("BitmapCastMember::setField(): Wrong Datum type %d for %s (or nullptr)", d.type, g_lingo->field2str(field));
 		}
 		return;
 	default:

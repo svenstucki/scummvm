@@ -235,6 +235,7 @@ enum TheFieldType {
 	kTheFrameRate,
 	kTheHeight,
 	kTheHilite,
+	kTheImage,
 	kTheImmediate,
 	kTheInk,
 	kTheInterface,

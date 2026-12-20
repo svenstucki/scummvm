@@ -316,6 +316,7 @@ const TheEntityField fields[] = {
 
 	// Bitmap fields
 	{ kTheCast,		"depth",		kTheDepth,		400 },//				D4 p
+	{ kTheCast,		"image",		kTheImage,		800 },//								D8 p
 	{ kTheCast,		"regPoint",		kTheRegPoint,	400 },//				D4 p
 	{ kTheCast,		"palette",		kThePalette,	400 },//				D4 p
 	{ kTheCast,		"paletteRef",	kThePaletteRef,	500 },//				D4 p

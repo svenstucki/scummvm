@@ -2128,6 +2128,10 @@ Breakpoint *Lingo::getBreakpoint(int id) {
 
 PictureReference::~PictureReference() {
 	delete _picture;
+	if (_alpha) {
+		_alpha->free();
+		delete _alpha;
+	}
 }
 
 } // End of namespace Director

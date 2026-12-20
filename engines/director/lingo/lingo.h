@@ -215,6 +215,7 @@ struct MenuReference {
 
 struct PictureReference {
 	Picture *_picture = nullptr;
+	Graphics::Surface *_alpha = nullptr;
 	~PictureReference();
 };
 
