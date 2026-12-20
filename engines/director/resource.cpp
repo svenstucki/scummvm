@@ -606,6 +606,14 @@ void Window::loadXtrasFromPath() {
 	Common::ArchiveMemberList targets;
 	SearchMan.listMatchingMembers(targets, Common::Path("xtras/*"), true);
 	SearchMan.listMatchingMembers(targets, Common::Path("*/xtras/*"), false);
+
+	// The projector may be nested too deep for SearchMan to reach its Xtras
+	Common::Path xtrasPath = Common::Path(_vm->getRawEXEName(), g_director->_dirSeparator).getParent().appendComponent("Xtras");
+	Common::FSDirectory gameDir(*g_director->getGameDataDir(), xtrasPath.numComponents());
+	Common::ScopedPtr<Common::FSDirectory> xtrasDir(gameDir.getSubDirectory(xtrasPath, xtrasPath, 6));
+	if (xtrasDir)
+		xtrasDir->listMembers(targets);
+
 	for (auto &it : targets) {
 		if (it->isDirectory())
 			continue;
