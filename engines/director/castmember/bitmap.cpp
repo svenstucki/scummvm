@@ -61,6 +61,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 	_ditheredTargetClut = CastMemberID(0, 0);
 	_bitsPerPixel = 0;
 	_external = false;
+	_alphaThreshold = 0;
 	_editVersion = 0;
 	_updateFlags = 0;
 	_version = version;
@@ -257,6 +258,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Image::ImageDecode
 	_flags2 = 0;
 	_tag = 0;
 	_external = false;
+	_alphaThreshold = 0;
 	_editVersion = 0;
 	_updateFlags = 0;
 
@@ -1313,6 +1315,10 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 }
 
 uint32 BitmapCastMember::getCastDataSize() {
+	// Always written with the color information, see writeCastData()
+	if (_cast->_version >= kFileVer600)
+		return 28;
+
 	// _pitch : 2 bytes
 	// _initialRect : 8 bytes
 	// _boundingRect : 8 bytes
@@ -1337,11 +1343,40 @@ uint32 BitmapCastMember::getCastDataSize() {
 }
 
 bool BitmapCastMember::canWriteCastData() {
-	// writeCastData() only knows the D4/D5 layout
-	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer600;
+	// These are the layouts that writeCastData() knows
+	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer1100;
 }
 
 void BitmapCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
+	if (_cast->_version >= kFileVer600) {
+		writeStream->writeUint16BE(_pitch | 0x8000);	// has color information
+		Movie::writeRect(writeStream, _initialRect);
+
+		if (_cast->_version >= kFileVer700) {
+			writeStream->writeByte(_alphaThreshold);
+			writeStream->writeByte(0);
+		} else {
+			writeStream->writeUint16BE(0);
+		}
+
+		writeStream->writeUint16BE(_editVersion);
+		writeStream->writeSint16BE(_scrollPoint.y);
+		writeStream->writeSint16BE(_scrollPoint.x);
+		writeStream->writeUint16BE(_regY);
+		writeStream->writeUint16BE(_regX);
+		writeStream->writeByte(_updateFlags);
+		writeStream->writeByte(_bitsPerPixel);
+
+		if (_clut.member > 0) {
+			writeStream->writeSint16BE(_cast->getCastLibRef(_clut.castLib));
+			writeStream->writeSint16BE(_clut.member);
+		} else {	// builtin palette
+			writeStream->writeSint16BE(-1);
+			writeStream->writeSint16BE(_clut.member + 1);
+		}
+		return;
+	}
+
 	writeStream->writeUint16BE(_pitch);
 
 	Movie::writeRect(writeStream, _initialRect);
