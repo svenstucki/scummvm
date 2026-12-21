@@ -53,6 +53,8 @@ public:
 	inline Common::Point getPosition() { return _sprite->getPosition(); };
 	// Return the area of screen to be used for drawing content.
 	inline Common::Rect getBbox(bool unstretched = false) { return _sprite->getBbox(unstretched); };
+	// Collision tests see the sprite where it was last drawn, not where Lingo has moved it since
+	inline Common::Rect getDrawnBbox() { return _lastRenderedBbox.isEmpty() ? getBbox() : _lastRenderedBbox; };
 	Common::Rect getRollOverBbox();
 
 	bool isStretched();

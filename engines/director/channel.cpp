@@ -381,8 +381,8 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 }
 
 bool Channel::isMatteIntersect(Channel *channel) {
-	Common::Rect myBbox = getBbox();
-	Common::Rect yourBbox = channel->getBbox();
+	Common::Rect myBbox = getDrawnBbox();
+	Common::Rect yourBbox = channel->getDrawnBbox();
 	Common::Rect intersectRect = myBbox.findIntersectingRect(yourBbox);
 
 	if (intersectRect.isEmpty())
@@ -409,8 +409,8 @@ bool Channel::isMatteIntersect(Channel *channel) {
 }
 
 bool Channel::isMatteBoxIntersect(Channel *channel) {
-	Common::Rect myBbox = getBbox();
-	Common::Rect yourBbox = channel->getBbox();
+	Common::Rect myBbox = getDrawnBbox();
+	Common::Rect yourBbox = channel->getDrawnBbox();
 	Common::Rect intersectRect = myBbox.findIntersectingRect(yourBbox);
 
 	if (intersectRect.isEmpty())
@@ -438,8 +438,8 @@ bool Channel::isMatteBoxIntersect(Channel *channel) {
 
 // this contains channel. i.e. myBox contain yourBox
 bool Channel::isMatteWithin(Channel *channel) {
-	Common::Rect myBbox = getBbox();
-	Common::Rect yourBbox = channel->getBbox();
+	Common::Rect myBbox = getDrawnBbox();
+	Common::Rect yourBbox = channel->getDrawnBbox();
 	Common::Rect intersectRect = myBbox.findIntersectingRect(yourBbox);
 
 	if (!myBbox.contains(yourBbox))
