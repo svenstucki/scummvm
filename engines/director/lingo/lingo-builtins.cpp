@@ -107,7 +107,7 @@ static const BuiltinProto builtins[] = {
 	{ "min",			LB::b_min,			-1,0, 400, FBLTIN_LIST },	//			D4 f
 	{ "setaProp",		LB::b_setaProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "setAt",			LB::b_setAt,		3, 3, 400, HBLTIN_LIST },	//			D4 h
-	{ "setProp",		LB::b_setProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
+	{ "setProp",		LB::b_setProp,		3, 4, 400, HBLTIN_LIST },	//			D4 h
 	{ "sort",			LB::b_sort,			1, 1, 400, HBLTIN_LIST },	//			D4 h
 	// Files
 	{ "closeDA",	 	LB::b_closeDA, 		0, 0, 200, CBLTIN },	// D2 c
@@ -1603,8 +1603,21 @@ void LB::b_setAt(int nargs) {
 
 void LB::b_setProp(int nargs) {
 	Datum value = g_lingo->pop();
+	Datum elem = (nargs > 3) ? g_lingo->pop() : Datum();
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
+
+	if (nargs == 4) {
+		// D7 compiles obj.prop[1] = value to setProp(obj, #prop, 1, value),
+		// called as a function whose result is dropped
+		Common::String propName = prop.asString();
+		g_lingo->getObjectProp(list, propName);
+		g_lingo->push(elem);
+		g_lingo->push(value);
+		b_setAt(3);
+		g_lingo->push(Datum());
+		return;
+	}
 
 	switch (list.type) {
 	case PARRAY:
