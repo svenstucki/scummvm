@@ -216,9 +216,13 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 
 		if (ch->_visible && !ch->_hideFromStage) {
 			if (ch->hasSubChannels()) {
+				// Film loop and movie contents are clipped to the sprite rect
+				Common::Rect clip = r.findIntersectingRect(ch->getBbox());
+				if (clip.isEmpty())
+					continue;
 				Common::Array<Channel> *list = ch->getSubChannels();
 				for (auto &k : *list) {
-					inkBlitFrom(&k, r, blitTo);
+					inkBlitFrom(&k, clip, blitTo);
 				}
 			} else {
 				inkBlitFrom(ch, r, blitTo);
