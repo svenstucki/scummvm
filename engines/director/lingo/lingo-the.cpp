@@ -2158,6 +2158,28 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		sprite->setAutoPuppet(kAPRect, true);
 
 		break;
+	case kTheLeft:
+	case kTheTop:
+	case kTheRight:
+	case kTheBottom:
+		// Read-only up to D6, D7 moves that edge of the rect
+		if (_vm->getVersion() >= 700) {
+			Common::Rect bbox = channel->getBbox();
+			if (field == kTheLeft)
+				bbox.left = d.asInt();
+			else if (field == kTheTop)
+				bbox.top = d.asInt();
+			else if (field == kTheRight)
+				bbox.right = d.asInt();
+			else
+				bbox.bottom = d.asInt();
+
+			score->updateSprites(kRenderForceUpdate);
+			channel->setBbox(bbox.left, bbox.top, bbox.right, bbox.bottom);
+			channel->setDirty();
+			sprite->setAutoPuppet(kAPRect, true);
+		}
+		break;
 	case kTheScriptInstanceList:
 		warning("STUB: Setting the scriptInstanceList");
 		break;
