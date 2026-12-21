@@ -251,6 +251,7 @@ struct FlagsList {
 	defFlag(kWindowObj),
 	defFlag(kCastMemberObj),
 	defFlag(kImageObj),
+	defFlag(kSoundChannelObj),
 };
 
 Common::String objectType2str(int fl) {

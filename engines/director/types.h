@@ -111,7 +111,8 @@ enum ObjectType {
 	kAllObj = kFactoryObj | kXObj | kScriptObj | kXtraObj,
 	kWindowObj = 1 << 4,
 	kCastMemberObj = 1 << 5,
-	kImageObj = 1 << 6
+	kImageObj = 1 << 6,
+	kSoundChannelObj = 1 << 7
 };
 
 enum ShapeType {

@@ -29,6 +29,7 @@
 #include "director/picture.h"
 #include "director/window.h"
 #include "director/lingo/lingo-ast.h"
+#include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-image.h"
 #include "director/lingo/lingo-the.h"
@@ -241,6 +242,14 @@ static const MethodProto windowMethods[] = {
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
+static const MethodProto soundChannelMethods[] = {
+	{ "fadeIn",					LM::m_soundFadeIn,			 0, 1,	700 },			// D7
+	{ "fadeOut",				LM::m_soundFadeOut,			 0, 1,	700 },			// D7
+	{ "playFile",				LM::m_soundPlayFile,		 1, 1,	700 },			// D7
+	{ "stop",					LM::m_soundStop,			 0, 0,	700 },			// D7
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
 void Lingo::initMethods() {
 	for (const PredefinedProto *mtd = predefinedMethods; mtd->name; mtd++) {
 		if (mtd->version > _vm->getVersion())
@@ -257,12 +266,14 @@ void Lingo::initMethods() {
 	}
 	Window::initMethods(windowMethods);
 	ImageObject::initMethods(imageMethods);
+	SoundChannelObject::initMethods(soundChannelMethods);
 }
 
 void Lingo::cleanupMethods() {
 	_methods.clear();
 	Window::cleanupMethods();
 	ImageObject::cleanupMethods();
+	SoundChannelObject::cleanupMethods();
 }
 
 #define XLIBDEF(class, flags, version) \
@@ -1062,6 +1073,44 @@ void LM::m_moveToFront(int nargs) {
 
 	if (!wasActive)
 		me->sendWindowEvent(kEventOpenWindow);
+}
+
+// Sound channel
+
+SoundChannelObject::SoundChannelObject(int channel) : Object<SoundChannelObject>("sound") {
+	_objType = kSoundChannelObj;
+	_channel = channel;
+}
+
+// The methods share the code of the sound command, with the channel as its first argument
+static void callSoundVerb(const char *verb, int nargs) {
+	SoundChannelObject *me = static_cast<SoundChannelObject *>(g_lingo->_state->me.u.obj);
+
+	Common::Array<Datum> args(nargs);
+	for (int i = nargs - 1; i >= 0; i--)
+		args[i] = g_lingo->pop();
+
+	g_lingo->push(Datum(Common::String(verb)));
+	g_lingo->push(Datum(me->getChannel()));
+	for (auto &arg : args)
+		g_lingo->push(arg);
+	LB::b_sound(nargs + 2);
+}
+
+void LM::m_soundFadeIn(int nargs) {
+	callSoundVerb("fadeIn", nargs);
+}
+
+void LM::m_soundFadeOut(int nargs) {
+	callSoundVerb("fadeOut", nargs);
+}
+
+void LM::m_soundPlayFile(int nargs) {
+	callSoundVerb("playFile", nargs);
+}
+
+void LM::m_soundStop(int nargs) {
+	callSoundVerb("stop", nargs);
 }
 
 // Actor

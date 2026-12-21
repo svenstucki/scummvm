@@ -263,6 +263,17 @@ public:
 	Common::String formatFunctionList(const char *prefix);
 };
 
+// The sound channel object returned by sound(n) in D7+
+class SoundChannelObject : public Object<SoundChannelObject> {
+public:
+	SoundChannelObject(int channel);
+
+	int getChannel() const { return _channel; }
+
+private:
+	int _channel;
+};
+
 namespace LM {
 
 // predefined methods
@@ -283,6 +294,12 @@ void m_forget(int nargs);
 void m_moveToBack(int nargs);
 void m_moveToFront(int nargs);
 void m_open(int nargs);
+
+// sound channel
+void m_soundFadeIn(int nargs);
+void m_soundFadeOut(int nargs);
+void m_soundPlayFile(int nargs);
+void m_soundStop(int nargs);
 
 } // End of namespace LM
 

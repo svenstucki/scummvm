@@ -242,6 +242,7 @@ static const BuiltinProto builtins[] = {
 	{ "mci",	 		LB::b_mci,			1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "mciwait",		LB::b_mciwait,		1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "sound",			LB::b_sound,		2, 3, 300, CBLTIN },	//		D3 c
+	{ "sound",			LB::b_soundChannel,	1, 1, 700, FBLTIN },	//					D7 f
 	{ "soundBusy",		LB::b_soundBusy,	1, 1, 300, FBLTIN },	//		D3 f
 	// Constants
 	{ "backspace",		LB::b_backspace,	0, 0, 200, KBLTIN },	// D2 konstant
@@ -4410,6 +4411,11 @@ void LB::b_sound(int nargs) {
 	} else {
 		warning("b_sound: unknown verb %s", verb.u.s->c_str());
 	}
+}
+
+void LB::b_soundChannel(int nargs) {
+	Datum channel = g_lingo->pop();
+	g_lingo->push(Datum(new SoundChannelObject(channel.asInt())));
 }
 
 void LB::b_soundBusy(int nargs) {

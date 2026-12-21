@@ -199,6 +199,7 @@ void b_beep(int nargs);
 void b_mci(int nargs);
 void b_mciwait(int nargs);
 void b_sound(int nargs);
+void b_soundChannel(int nargs);
 void b_soundBusy(int nargs);
 
 void b_backspace(int nargs);
