@@ -1550,7 +1550,7 @@ void LB::b_setaProp(int nargs) {
 				g_lingo->lingoError("b_setaProp(): symbol expected");
 				return;
 			}
-			list.u.obj->setProp(*prop.u.s, value);
+			list.u.obj->setProp(*prop.u.s, value, !list.u.obj->hasProp(*prop.u.s));
 		}
 		break;
 	default:
@@ -1636,9 +1636,9 @@ void LB::b_setProp(int nargs) {
 				g_lingo->lingoError("BUILDBOT: b_setProp(): symbol expected, got %s", prop.type2str());
 				return;
 			}
-			// unlike the PARRAY case, OBJECT seems to create
+			// unlike the PARRAY case, OBJECT creates
 			// new properties without throwing an error
-			list.u.obj->setProp(*prop.u.s, value);
+			list.u.obj->setProp(*prop.u.s, value, !list.u.obj->hasProp(*prop.u.s));
 		}
 		break;
 	default:
