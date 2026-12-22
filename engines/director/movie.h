@@ -139,6 +139,8 @@ public:
 	// lingo/lingo-events.cpp
 	bool processSysEvent(Common::Event &event);
 	void broadcastEvent(LEvent event);
+	int broadcastExitFrame(int startChannel);
+	void processBroadcastQueue(Common::Queue<LingoEvent> &queue);
 
 	// lingo/lingo-events.cpp
 	void setPrimaryEventHandler(LEvent event, const Common::String &code);

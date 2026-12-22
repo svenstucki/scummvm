@@ -816,6 +816,34 @@ void Movie::broadcastEvent(LEvent event) {
 	// the event exactly once, after every behavior.
 	queueEvent(queue, event, 0);
 
+	processBroadcastQueue(queue);
+}
+
+// In D6+, a go in a sprite behavior enters the new frame right away, and the
+// sprites after it and the frame script get the exitFrame in the new frame.
+// Returns the first channel that is still to get it, or -1 if all of them did.
+int Movie::broadcastExitFrame(int startChannel) {
+	for (int i = startChannel; i < (int)_score->_channels.size(); i++) {
+		if (!_score->_channels[i] || !_score->_channels[i]->_sprite || _score->_channels[i]->_sprite->_behaviors.empty())
+			continue;
+
+		Common::Queue<LingoEvent> queue;
+		queueEvent(queue, kEventExitFrame, i);
+		processBroadcastQueue(queue);
+
+		if (_score->getNextFrame())
+			return i + 1;
+		if (_score->_playState == kPlayStopped)
+			return -1;
+	}
+
+	Common::Queue<LingoEvent> queue;
+	queueEvent(queue, kEventExitFrame, 0);
+	processBroadcastQueue(queue);
+	return -1;
+}
+
+void Movie::processBroadcastQueue(Common::Queue<LingoEvent> &queue) {
 	// Restore the current window after dispatching, holding a reference across
 	// it for the same reason as in processEvent() above.
 	Window *savedWindow = _vm->getCurrentWindow();

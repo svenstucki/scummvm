@@ -88,6 +88,7 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_waitForClickCursor = false;
 	_activeFade = false;
 	_exitFrameCalled = false;
+	_exitFrameChannel = -1;
 	_stopPlayCalled = false;
 	_playState = kPlayNotStarted;
 
@@ -690,7 +691,7 @@ void Score::update() {
 		if (_haveInteractivity && !_window->_skipFrameAdvance && !_exitFrameCalled) {
 			// Exit the current frame. This can include scopeless ScoreScripts.
 			if (_version >= kFileVer600)
-				_movie->broadcastEvent(kEventExitFrame);
+				_exitFrameChannel = _movie->broadcastExitFrame(1);
 			else
 				_movie->processEvent(kEventExitFrame);
 			_exitFrameCalled = true;
@@ -872,6 +873,16 @@ void Score::update() {
 	// force another cycle of Score::update().
 	if (!_nextFrame && _window->_nextMovie.movie.empty() && !processFrozenScripts())
 		return;
+
+	// Continue an exitFrame that was interrupted by a go in a sprite behavior
+	if (_exitFrameChannel != -1 && !_nextFrame && _window->_nextMovie.movie.empty() && !_window->_playbackPaused) {
+		int channel = _exitFrameChannel;
+		_exitFrameChannel = -1;
+		_exitFrameChannel = _movie->broadcastExitFrame(channel);
+		// Another go doesn't wait for the tempo of this frame
+		if (_nextFrame)
+			_nextFrameTime = g_system->getMillis();
+	}
 
 	if (!_window->_playbackPaused) {
 		if (_movie->_timeOutPlay)

@@ -233,6 +233,7 @@ public:
 	bool _cursorDirty;
 	bool _activeFade;
 	bool _exitFrameCalled;
+	int _exitFrameChannel; // next channel to get an exitFrame that a go interrupted, or -1
 	bool _stopPlayCalled;
 	Cursor _defaultCursor;
 	CursorRef _currentCursor;
