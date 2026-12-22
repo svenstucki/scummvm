@@ -719,7 +719,20 @@ Common::Path resolvePathInner(const Common::String &path, const Common::Path &ba
 	newPath.appendInPlace(toSafePath(path));
 	if (!directory) {
 		// Check SearchMan
-		if (SearchMan.hasFile(newPath)) {
+		Common::Archive *container = nullptr;
+		if (SearchMan.getMember(newPath, &container)) {
+			// Files in the additional game folders can be found without their folder,
+			// return the full path so that each file has only one
+			Common::FSDirectory *folder = dynamic_cast<Common::FSDirectory *>(container);
+			Common::Path gamePath = g_director->getGameDataDir()->getPath();
+			if (folder && folder->getFSNode().getPath().isRelativeTo(gamePath)) {
+				Common::Path folderPath = folder->getFSNode().getPath().relativeTo(gamePath);
+				if (!folderPath.empty()) {
+					Common::Path fullPath = resolveFSPath(newPath.toString(g_director->_dirSeparator), folderPath, false);
+					if (!fullPath.empty())
+						newPath = fullPath;
+				}
+			}
 			debugCN(1, kDebugPaths, "%s", recIndent());
 			debugC(1, kDebugPaths, "resolvePathInner(): Found SearchMan match for %s -> %s", path.c_str(), newPath.toString().c_str());
 			return newPath;
