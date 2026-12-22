@@ -1906,8 +1906,11 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 						warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
 				}
 			} else if (stackSize == stackSizeBefore) {
-				if (allowRetVal)
-					error("Builtin '%s' did not return value", funcSym.name->c_str());
+				if (allowRetVal) {
+					// Commands can also be called as functions
+					warning("Builtin '%s' did not return value", funcSym.name->c_str());
+					g_lingo->push(Datum());
+				}
 			} else if (stackSize > stackSizeBefore) {
 				error("Builtin '%s' returned extra %d values", funcSym.name->c_str(), stackSize - stackSizeBefore);
 			} else {
