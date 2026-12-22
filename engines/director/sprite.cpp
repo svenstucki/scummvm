@@ -487,6 +487,10 @@ void Sprite::setAutoPuppet(AutoPuppetProperty property, bool value) {
 	if (_puppet || g_director->getVersion() < 600)
 		return;
 
+	// D6 only does this for channels with a sprite in the score
+	if (value && g_director->getVersion() < 700 && !_spriteListIdx)
+		return;
+
 	if (value)
 		_autoPuppet |= (1 << property);
 	else
