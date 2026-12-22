@@ -146,6 +146,7 @@ void DirectorSound::playStream(Audio::AudioStream &stream, int soundChannel) {
 		_mixer->setChannelRate(_channels[soundChannel]->handle, _channels[soundChannel]->originalRate*_channels[soundChannel]->pitchShiftPercent/100);
 	}
 	_channels[soundChannel]->fromLastMovie = false;
+	_channels[soundChannel]->lastCuePointIndex = -1;
 }
 
 void DirectorSound::playSound(SoundID soundID, int soundChannel, bool forPuppet) {
@@ -763,11 +764,13 @@ void DirectorSound::processCuePoints() {
 		const SoundID &lastPlayedSound = channel->lastPlayedSound;
 		if (lastPlayedSound.type == kSoundCast) {
 			CastMemberID memberID(lastPlayedSound.u.cast.member, lastPlayedSound.u.cast.castLib);
-			SoundCastMember *soundCast = (SoundCastMember *)_window->getCurrentMovie()->getCastMember(memberID);
+			CastMember *member = _window->getCurrentMovie()->getCastMember(memberID);
 
-			if (!soundCast)
+			// A sound from the last movie can have the ID of another cast member
+			if (!member || member->_type != kCastSound)
 				continue;
 
+			SoundCastMember *soundCast = (SoundCastMember *)member;
 			if (soundCast->_cuePoints.empty())
 				continue;
 

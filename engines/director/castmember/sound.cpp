@@ -216,6 +216,8 @@ void SoundCastMember::unload() {
 	_audio = nullptr;
 	_size = 0;
 	_looping = false;
+	_cuePoints.clear();
+	_cuePointNames.clear();
 
 	_loaded = false;
 }
