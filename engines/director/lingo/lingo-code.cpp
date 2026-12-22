@@ -1232,6 +1232,18 @@ Datum LC::readChunkRef(const Datum &src) {
 	Datum lastChar = g_lingo->pop();
 	Datum firstChar = g_lingo->pop();
 
+	// The first char is -30000 to -30003 for the last char, word, item or line
+	switch (firstChar.asInt()) {
+	case -30001:
+		return lastChunk(kChunkWord, src);
+	case -30002:
+		return lastChunk(kChunkItem, src);
+	case -30003:
+		return lastChunk(kChunkLine, src);
+	default:
+		break;
+	}
+
 	Datum ref = src;
 	if (firstLine.asInt() != 0)
 		ref = LC::chunkRef(kChunkLine, firstLine.asInt(), lastLine.asInt(), ref);
