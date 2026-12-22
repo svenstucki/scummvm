@@ -176,7 +176,7 @@ public:
 	void updateBorderType();
 
 	bool step();
-	bool loadNextMovie();
+	bool loadNextMovie(bool keepSameMovie = false);
 	void loadNewSharedCast(Cast *previousSharedCast);
 
 	Common::Path getSharedCastPath();

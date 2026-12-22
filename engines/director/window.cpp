@@ -526,7 +526,8 @@ void Window::ensureMovieIsLoaded() {
 		_currentMovie->getScore()->stopPlay();
 	}
 
-	loadNextMovie();
+	// Lingo may be running, so don't delete the current movie to load it again
+	loadNextMovie(true);
 
 	if (_currentMovie->getScore()->_playState == kPlayNotStarted)
 		step(); // we will load it here and move to kPlayLoaded state
@@ -603,7 +604,7 @@ void Window::loadNewSharedCast(Cast *previousSharedCast) {
 	}
 }
 
-bool Window::loadNextMovie() {
+bool Window::loadNextMovie(bool keepSameMovie) {
 	_soundManager->changingMovie();
 	_newMovieStarted = true;
 	_newMovieFirstDraw = true;
@@ -612,7 +613,7 @@ bool Window::loadNextMovie() {
 	Common::Path archivePath = Common::Path(_currentPath, g_director->_dirSeparator);
 	archivePath.appendInPlace(Common::lastPathComponent(_nextMovie.movie, g_director->_dirSeparator));
 
-	if (_currentMovie && archivePath == _currentMovie->getArchive()->getPathName()) {
+	if (keepSameMovie && _currentMovie && archivePath == _currentMovie->getArchive()->getPathName()) {
 		debug(0, "Window::loadNextMovie: next movie '%s' is the same as current movie, skipping load", archivePath.toString(Common::Path::kNativeSeparator).c_str());
 
 		// Jump to the correct frame
