@@ -38,6 +38,15 @@ class Cursor;
 class DigitalVideoCastMember;
 class Score;
 
+// Playback state of a film loop inside another film loop
+struct NestedFilmLoop {
+	NestedFilmLoop() : frame(0) {}
+
+	CastMemberID castId;
+	uint frame;
+	Common::Array<NestedFilmLoop> children; // by sprite number
+};
+
 class Channel {
 public:
 	Channel(Score *sc, Sprite *sp, int priority = 0);
@@ -130,6 +139,8 @@ public:
 
 	// Used in film loops
 	uint _filmLoopFrame;
+	Common::Array<NestedFilmLoop> _nestedFilmLoops;
+	Common::Rect _subChannelClip; // set for the contents of nested film loops
 
 	Common::Rect _rollOverBbox;
 	Common::Rect _lastRenderedBbox;

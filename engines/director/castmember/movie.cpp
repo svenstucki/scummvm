@@ -69,7 +69,7 @@ MovieCastMember::~MovieCastMember() {
 	_score = nullptr;	// Prevent use-after-free in Filmloop
 }
 
-Common::Array<Channel> *MovieCastMember::getSubChannels(Common::Rect &bbox, uint frame) {
+Common::Array<Channel> *MovieCastMember::getSubChannels(Common::Rect &bbox, uint frame, const Common::Array<NestedFilmLoop> &nested) {
 	if (_needsReload) {
 		_loaded = false;
 		load();

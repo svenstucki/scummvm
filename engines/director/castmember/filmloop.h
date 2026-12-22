@@ -28,6 +28,7 @@
 namespace Director {
 
 class Sprite;
+struct NestedFilmLoop;
 
 struct FilmLoopFrame {
 	Common::HashMap<int, Sprite> sprites;
@@ -44,7 +45,8 @@ public:
 	bool isModified() override;
 	//Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
-	virtual Common::Array<Channel> *getSubChannels(Common::Rect &bbox, uint frame);
+	virtual Common::Array<Channel> *getSubChannels(Common::Rect &bbox, uint frame, const Common::Array<NestedFilmLoop> &nested);
+	void stepFrame(uint &frame, Common::Array<NestedFilmLoop> &nested, uint depth = 1);
 	virtual CastMemberID getSubChannelSound1(uint frame);
 	virtual CastMemberID getSubChannelSound2(uint frame);
 
@@ -78,6 +80,9 @@ public:
 	Common::Array<Channel> _subchannels;
 
 	Score *_score;
+
+private:
+	void addSubChannels(Common::Array<Channel> &list, const Common::Rect &bbox, const Common::Rect &clip, uint frame, const Common::Array<NestedFilmLoop> &nested, uint depth);
 };
 
 } // End of namespace Director

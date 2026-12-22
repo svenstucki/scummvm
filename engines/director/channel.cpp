@@ -97,6 +97,8 @@ Channel& Channel::operator=(const Channel &channel) {
 	_stopTime = channel._stopTime;
 
 	_filmLoopFrame = channel._filmLoopFrame;
+	_nestedFilmLoops = channel._nestedFilmLoops;
+	_subChannelClip = channel._subChannelClip;
 
 	_visible = channel._visible;
 	_widgetDirty = channel._widgetDirty;
@@ -543,6 +545,7 @@ void Channel::setCast(CastMemberID memberID) {
 					_sprite->_cast->_type == kCastMovie) {
 			// brand new film loop, reset the frame counter.
 			_filmLoopFrame = 1;
+			_nestedFilmLoops.clear();
 		}
 	}
 
@@ -712,6 +715,7 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 		// if there's a brand new film loop in the new sprite, reset the frame counter
 		if (nextSprite->_cast && nextSprite->_cast->_type == kCastFilmLoop) {
 			_filmLoopFrame = 1;
+			_nestedFilmLoops.clear();
 		}
 	}
 
@@ -916,9 +920,9 @@ Common::Array<Channel> *Channel::getSubChannels() {
 	if (_sprite->_cast) {
 		Common::Rect bbox = getBbox();
 		if (_sprite->_cast->_type == kCastFilmLoop)
-			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannels(bbox, _filmLoopFrame);
+			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannels(bbox, _filmLoopFrame, _nestedFilmLoops);
 		else if (_sprite->_cast->_type == kCastMovie)
-			return ((MovieCastMember *)_sprite->_cast)->getSubChannels(bbox, _filmLoopFrame);
+			return ((MovieCastMember *)_sprite->_cast)->getSubChannels(bbox, _filmLoopFrame, _nestedFilmLoops);
 	}
 	warning("Channel doesn't have any sub-channels");
 	return nullptr;

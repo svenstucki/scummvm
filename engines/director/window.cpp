@@ -222,7 +222,9 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 					continue;
 				Common::Array<Channel> *list = ch->getSubChannels();
 				for (auto &k : *list) {
-					inkBlitFrom(&k, clip, blitTo);
+					Common::Rect subClip = k._subChannelClip.isEmpty() ? clip : clip.findIntersectingRect(k._subChannelClip);
+					if (!subClip.isEmpty())
+						inkBlitFrom(&k, subClip, blitTo);
 				}
 			} else {
 				inkBlitFrom(ch, r, blitTo);

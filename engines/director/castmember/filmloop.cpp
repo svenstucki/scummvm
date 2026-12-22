@@ -40,6 +40,9 @@
 
 namespace Director {
 
+// Director stops at this many scores inside each other
+static const uint kMaxFilmLoopDepth = 20;
+
 FilmLoopCastMember::FilmLoopCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version)
 		: CastMember(cast, castId, stream) {
 	_type = kCastFilmLoop;
@@ -104,13 +107,55 @@ bool FilmLoopCastMember::isModified() {
 	return false;
 }
 
-Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, uint frame) {
+void FilmLoopCastMember::stepFrame(uint &frame, Common::Array<NestedFilmLoop> &nested, uint depth) {
+	if (!_score || _score->_scoreCache.empty()) {
+		warning("FilmLoopCastMember::stepFrame(): invalid film loop in castId %d", _castId);
+		return;
+	}
 
+	if (_looping) {
+		frame = (frame + 1) % _score->_scoreCache.size();
+	} else if (frame < _score->_scoreCache.size() - 1) {
+		frame++;
+	}
+
+	if (depth >= kMaxFilmLoopDepth)
+		return;
+
+	const Common::Array<Sprite *> &sprites = _score->_scoreCache[frame]->_sprites;
+	nested.resize(sprites.size());
+	for (uint i = 0; i < sprites.size(); i++) {
+		CastMember *member = sprites[i] ? sprites[i]->_cast : nullptr;
+		if (!member || member->_type != kCastFilmLoop) {
+			nested[i] = NestedFilmLoop();
+		} else if (nested[i].castId != sprites[i]->_castId) {
+			nested[i] = NestedFilmLoop();
+			nested[i].castId = sprites[i]->_castId;
+		} else {
+			((FilmLoopCastMember *)member)->stepFrame(nested[i].frame, nested[i].children, depth + 1);
+		}
+	}
+}
+
+Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, uint frame, const Common::Array<NestedFilmLoop> &nested) {
 	_subchannels.clear();
+	addSubChannels(_subchannels, bbox, Common::Rect(), frame, nested, 1);
 
+	// Initialise the widgets on all of the subchannels.
+	// This has to be done once the list has been constructed, otherwise
+	// the list grow operation will erase the widgets as they aren't
+	// part of the Channel assignment constructor.
+	for (auto &iter : _subchannels) {
+		iter.replaceWidget();
+	}
+
+	return &_subchannels;
+}
+
+void FilmLoopCastMember::addSubChannels(Common::Array<Channel> &list, const Common::Rect &bbox, const Common::Rect &clip, uint frame, const Common::Array<NestedFilmLoop> &nested, uint depth) {
 	if (!_score || frame >= _score->_scoreCache.size()) {
 		warning("FilmLoopCastMember::getSubChannels(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
-		return &_subchannels;
+		return;
 	}
 
 	// get the list of sprite IDs for this frame
@@ -168,22 +213,26 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 			debugC(5, kDebugImages, ", no scaling");
 		}
 
+		if (src._cast && src._cast->_type == kCastFilmLoop) {
+			Common::Rect nestedBbox = src.getBbox(false);
+			Common::Rect nestedClip = clip.isEmpty() ? nestedBbox : clip.findIntersectingRect(nestedBbox);
+			if (nestedClip.isEmpty() || depth >= kMaxFilmLoopDepth)
+				continue;
+
+			NestedFilmLoop state;
+			if ((uint)iter < nested.size() && nested[iter].castId == src._castId)
+				state = nested[iter];
+			((FilmLoopCastMember *)src._cast)->addSubChannels(list, nestedBbox, nestedClip, state.frame, state.children, depth + 1);
+			continue;
+		}
+
 		// Film loop frames are constructed as a series of Channels, much like how a normal frame
 		// is rendered by the Score. We don't include a pointer to the current Score here,
 		// that's only for querying the constraint channel which is not used.
 		Channel chan(nullptr, &src);
-		_subchannels.push_back(chan);
+		chan._subChannelClip = clip;
+		list.push_back(chan);
 	}
-
-	// Initialise the widgets on all of the subchannels.
-	// This has to be done once the list has been constructed, otherwise
-	// the list grow operation will erase the widgets as they aren't
-	// part of the Channel assignment constructor.
-	for (auto &iter : _subchannels) {
-		iter.replaceWidget();
-	}
-
-	return &_subchannels;
 }
 
 CastMemberID FilmLoopCastMember::getSubChannelSound1(uint frame) {

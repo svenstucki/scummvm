@@ -38,7 +38,7 @@ public:
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new MovieCastMember(cast, castId, *this)); }
 
-	Common::Array<Channel> *getSubChannels(Common::Rect &bbox, uint frame) override;
+	Common::Array<Channel> *getSubChannels(Common::Rect &bbox, uint frame, const Common::Array<NestedFilmLoop> &nested) override;
 	void load() override;
 
 	bool hasField(int field) override;

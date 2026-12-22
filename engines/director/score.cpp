@@ -986,16 +986,7 @@ void Score::incrementFilmLoops() {
 			((MovieCastMember *)it->_sprite->_cast)->update();
 		} else if (type == kCastFilmLoop && !filmLoopsFrozen) {
 			FilmLoopCastMember *fl = ((FilmLoopCastMember *)it->_sprite->_cast);
-			if (fl->_score && !fl->_score->_scoreCache.empty()) {
-				if (fl->_looping) {
-					it->_filmLoopFrame += 1;
-					it->_filmLoopFrame %= fl->_score->_scoreCache.size();
-				} else if (it->_filmLoopFrame < (fl->_score->_scoreCache.size() - 1)) {
-					it->_filmLoopFrame += 1;
-				}
-			} else {
-				warning("Score::incrementFilmLoops(): invalid film loop in castId %s", it->_sprite->_castId.asString().c_str());
-			}
+			fl->stepFrame(it->_filmLoopFrame, it->_nestedFilmLoops);
 		}
 	}
 }
