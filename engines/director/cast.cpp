@@ -149,8 +149,10 @@ CastMember *Cast::getCastMember(int castId, bool load) {
 		_loadMutex = false;
 		result->load();
 		while (!_loadQueue.empty()) {
-			_loadQueue.back()->load();
+			// Loading a film loop queues its own members, so remove it first
+			CastMember *next = _loadQueue.back();
 			_loadQueue.pop_back();
+			next->load();
 		}
 		_loadMutex = true;
 	} else if (result) {
