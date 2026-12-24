@@ -4030,6 +4030,11 @@ void LB::b_updateStage(int nargs) {
 		return;
 	}
 
+	// In D6 and up, updateStage also advances film loops
+	// TODO: Movie cast members are stepped as well
+	if (g_director->getVersion() >= 600)
+		score->incrementFilmLoops(false);
+
 	score->updateWidgets(movie->_videoPlayback);
 	if (window->_puppetTransition) {
 		window->playTransition(score->getCurrentFrameNum(), kRenderModeNormal, window->_puppetTransition->duration, window->_puppetTransition->area, window->_puppetTransition->chunkSize, window->_puppetTransition->type, score->_currentFrame->_mainChannels.scoreCachedPaletteId);

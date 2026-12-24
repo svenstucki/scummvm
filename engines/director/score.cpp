@@ -969,7 +969,7 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 }
 
 // increment filmloops or movie cast members
-void Score::incrementFilmLoops() {
+void Score::incrementFilmLoops(bool stepMovies) {
 	// Film loops do not advance while the movie is paused
 	if (_window->_playbackPaused)
 		return;
@@ -986,7 +986,7 @@ void Score::incrementFilmLoops() {
 			continue;
 		CastType type = it->_sprite->_cast->_type;
 
-		if (type == kCastMovie) {
+		if (type == kCastMovie && stepMovies) {
 			// A movie cast member steps its own embedded score like a normal
 			// movie, not the film loop flipbook.
 			((MovieCastMember *)it->_sprite->_cast)->update();
