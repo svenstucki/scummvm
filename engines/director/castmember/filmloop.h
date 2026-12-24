@@ -47,6 +47,7 @@ public:
 
 	virtual Common::Array<Channel> *getSubChannels(Common::Rect &bbox, uint frame, const Common::Array<NestedFilmLoop> &nested);
 	void stepFrame(uint &frame, Common::Array<NestedFilmLoop> &nested, uint depth = 1);
+	bool hasTrails(uint frame, bool lastTrail);
 	virtual CastMemberID getSubChannelSound1(uint frame);
 	virtual CastMemberID getSubChannelSound2(uint frame);
 

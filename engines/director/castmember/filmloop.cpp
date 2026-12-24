@@ -235,6 +235,23 @@ void FilmLoopCastMember::addSubChannels(Common::Array<Channel> &list, const Comm
 	}
 }
 
+bool FilmLoopCastMember::hasTrails(uint frame, bool lastTrail) {
+	if (!_score || frame >= _score->_scoreCache.size())
+		return false;
+
+	bool empty = true;
+	for (auto &it : _score->_scoreCache[frame]->_sprites) {
+		if (!it || it->_castId.isNull())
+			continue;
+		if (!it->_trails)
+			return false;
+		empty = false;
+	}
+
+	// An empty frame leaves the previous trails on the stage
+	return empty ? lastTrail : true;
+}
+
 CastMemberID FilmLoopCastMember::getSubChannelSound1(uint frame) {
 	if (!_score || frame >= _score->_scoreCache.size()) {
 		warning("FilmLoopCastMember::getSubChannelSound1(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);

@@ -858,7 +858,14 @@ bool Channel::updateWidget() {
 }
 
 bool Channel::isTrail() {
-	return _sprite->_trails;
+	if (_sprite->_trails)
+		return true;
+
+	// The sprites in a film loop can have trails as well
+	if (_sprite->_cast && _sprite->_cast->_type == kCastFilmLoop)
+		return ((FilmLoopCastMember *)_sprite->_cast)->hasTrails(_filmLoopFrame, _lastTrail);
+
+	return false;
 }
 
 int Channel::getMouseChar(int x, int y) {
