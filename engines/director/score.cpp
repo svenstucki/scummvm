@@ -350,9 +350,8 @@ void Score::step() {
 				_movie->processEvent(kEventIdle);
 
 			if (_version >= kFileVer600) {
-				if (_movie->_currentHoveredSpriteId) {
-					_movie->processEvent(kEventMouseWithin, _movie->_currentHoveredSpriteId);
-				}
+				if (!_window->frozenLingoStateCount())
+					_movie->updateRollover();
 
 				_soundManager->processCuePoints();
 			} else 	if (_version >= kFileVer500) {

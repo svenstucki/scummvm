@@ -166,6 +166,35 @@ bool Window::processSysEvent(Common::Event &event) {
 	return flag;
 }
 
+// D6 and up check which sprite is under the mouse after every idle event, even
+// if the mouse didn't move.
+void Movie::updateRollover() {
+	if (_vm->getCursorWindow() != _window)
+		return;
+
+	_currentHoveredSpriteId = _score->getMouseSpriteIDFromPos(_window->getMousePos(), true);
+
+	if (_currentHoveredSpriteId != _lastEnteredChannelId) {
+		if (_lastEnteredChannelId) {
+			uint16 leftSpriteId = _lastEnteredChannelId;
+			_lastEnteredChannelId = 0;
+			processEvent(kEventMouseLeave, leftSpriteId);
+			if (_window->frozenLingoStateCount())
+				return;
+		}
+
+		if (_currentHoveredSpriteId) {
+			_lastEnteredChannelId = _currentHoveredSpriteId;
+			processEvent(kEventMouseEnter, _currentHoveredSpriteId);
+			if (_window->frozenLingoStateCount())
+				return;
+		}
+	}
+
+	if (_currentHoveredSpriteId)
+		processEvent(kEventMouseWithin, _currentHoveredSpriteId);
+}
+
 bool Movie::processSysEvent(Common::Event &event) {
 	// When in GUI message box is being shown, movie may record clicking on the message box as a movie event
 	// Make sure that these events (mouseUp, mouseDown) are not recorded in the movie
@@ -187,7 +216,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 		else
 			spriteId = _score->getMouseSpriteIDFromPos(event.mouse);
 
-		_currentHoveredSpriteId = g_director->getVersion() >= 600 ? _score->getMouseSpriteIDFromPos(event.mouse, true) : spriteId;
+		if (g_director->getVersion() < 600)
+			_currentHoveredSpriteId = spriteId;
 		_lastMousePos = event.mouse;
 	}
 
@@ -237,15 +267,12 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 		// TODO: In the original, these events are generated only
 		// along with the kEventIdle event which depends on the idleHandlerPeriod property
-		if (g_director->getVersion() >= 500) {
+		// In D6 and up, see Movie::updateRollover()
+		if (g_director->getVersion() >= 500 && g_director->getVersion() < 600) {
 
 			// In D5, these events are only generated if a mouse button is pressed
-			if (g_director->getVersion() < 600)
-				if (g_system->getEventManager()->getButtonState() == 0)
-					return true;
-
-			if (g_director->getVersion() >= 600)
-				spriteId = _currentHoveredSpriteId;
+			if (g_system->getEventManager()->getButtonState() == 0)
+				return true;
 
 			// Director doesn't run these in the middle of another handler
 			auto processRolloverEvent = [&](LEvent ev, int targetId) {

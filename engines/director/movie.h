@@ -138,6 +138,7 @@ public:
 
 	// lingo/lingo-events.cpp
 	bool processSysEvent(Common::Event &event);
+	void updateRollover();
 	void broadcastEvent(LEvent event);
 	int broadcastExitFrame(int startChannel);
 	void processBroadcastQueue(Common::Queue<LingoEvent> &queue);
