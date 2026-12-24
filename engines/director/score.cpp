@@ -549,6 +549,7 @@ void Score::updateCurrentFrame() {
 
 void Score::updateNextFrameTime() {
 	byte tempo = _currentFrame->_mainChannels.tempo ? _currentFrame->_mainChannels.tempo : _currentFrame->_mainChannels.scoreCachedTempo;
+	const byte scoreTempo = tempo;
 	// puppetTempo is overridden by changes in score tempo
 	if (_currentFrame->_mainChannels.tempo || tempo != _lastTempo) {
 		_puppetTempo = 0;
@@ -604,6 +605,12 @@ void Score::updateNextFrameTime() {
 		} else { // D6+
 			int16 tempoCuePoint = _currentFrame->_mainChannels.tempoCuePoint;
 
+			if (_puppetTempo) {
+				// puppetTempo always sets a frame rate
+				tempo = 246;
+				tempoCuePoint = _puppetTempo;
+			}
+
 			if (tempo == 255) {
 				// Wait for sound channel 1
 				_waitForChannel = 1;
@@ -643,7 +650,7 @@ void Score::updateNextFrameTime() {
 	} else {
 		_nextFrameTime = g_system->getMillis() + 1000.0 / (float)_currentFrameRate;
 	}
-	_lastTempo = tempo;
+	_lastTempo = _version < kFileVer600 ? tempo : scoreTempo;
 
 	if (debugChannelSet(-1, kDebugSlow))
 		_nextFrameTime += 1000;
